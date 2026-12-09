@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10251d">
+    <meta name="description" content="Start a new settlement in Mini Civilization, a cozy 2D strategy game.">
+    <title>Mini Civilization — Strategy</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Mini Civilization home">
+          <span class="brand-mark" aria-hidden="true">⌂</span>
+          <span class="brand-name">MINI <strong>CIVILIZATION</strong></span>
+        </a>
+        <div class="topbar-meta">
+          <span class="category-pill"><span class="category-dot"></span> STRATEGY</span>
+          <span class="season-label"><span aria-hidden="true">☀</span> First spring</span>
+        </div>
+      </header>
+
+      <section class="game-layout" aria-label="Game screen">
+        <aside class="sidebar sidebar-left" aria-label="Civilization overview">
+          <div class="panel level-panel">
+            <p class="eyebrow">YOUR JOURNEY</p>
+            <h1>LEVEL 1 <span>—</span><br>BEGINNER<br>CIVILIZATION</h1>
+            <div class="level-progress" aria-label="Level 1 of 5">
+              <span class="progress-fill"></span>
+            </div>
+            <p class="muted small-copy">A new beginning, full of possibility.</p>
+          </div>
+
+          <div class="panel score-panel">
+            <div class="panel-heading">
+              <h2>Settlement</h2>
+              <span class="live-indicator">● &nbsp;LEVEL 1</span>
+            </div>
+            <div class="score-row">
+              <span class="score-icon" aria-hidden="true">✦</span>
+              <span class="score-label">Civilization score</span>
+              <strong id="score-value">0</strong>
+            </div>
+            <div class="settlement-status" id="settlement-status" aria-live="polite">
+              <span class="status-sparkle" aria-hidden="true">✧</span>
+              <span>Awaiting your first move</span>
+            </div>
+          </div>
+
+          <div class="panel resources-panel">
+            <div class="panel-heading">
+              <h2>Resources</h2>
+              <span class="subtle-icon" aria-hidden="true">◈</span>
+            </div>
+            <ul class="resource-list">
+              <li><span class="resource-name"><span class="resource-icon food" aria-hidden="true">✿</span> Food</span><strong>120</strong></li>
+              <li><span class="resource-name"><span class="resource-icon wood" aria-hidden="true">♧</span> Wood</span><strong>80</strong></li>
+              <li><span class="resource-name"><span class="resource-icon stone" aria-hidden="true">◆</span> Stone</span><strong>60</strong></li>
+            </ul>
+            <p class="panel-footnote">Your stores are ready for the journey.</p>
+          </div>
+
+          <div class="panel technology-panel">
+            <div class="panel-heading">
+              <h2>Technology</h2>
+              <span class="subtle-icon" aria-hidden="true">⌁</span>
+            </div>
+            <div class="tech-stage active-stage">
+              <span class="stage-number">I</span>
+              <span><strong>Tribal Era</strong><small>Current stage</small></span>
+              <span class="stage-check" aria-label="Active">✓</span>
+            </div>
+            <div class="tech-stage locked-stage">
+              <span class="stage-number">II</span>
+              <span><strong>Early Civilization</strong><small>Coming in a future phase</small></span>
+              <span class="lock-icon" aria-label="Locked">⌑</span>
+            </div>
+          </div>
+        </aside>
+
+        <section class="world-column" aria-label="Settlement world">
+          <div class="world-heading">
+            <div>
+              <p class="eyebrow">A FRESH START</p>
+              <h2>Your homeland</h2>
+            </div>
+            <div class="world-coordinates"><span class="coordinate-dot"></span> GREEN VALLEY <span class="coordinate-divider">/</span> DAY 1</div>
+          </div>
+          <div class="world-frame">
+            <canvas id="game-canvas" aria-label="A green valley with a small settlement, trees, rocks, and a central gathering area">
+              Your browser does not support HTML Canvas.
+            </canvas>
+            <div class="world-caption"><span class="caption-pin" aria-hidden="true">⌖</span> THE FIRST SETTLEMENT</div>
+            <div class="world-status" id="world-status">A quiet valley awaits</div>
+          </div>
+          <div class="world-controls">
+            <p><span class="control-spark" aria-hidden="true">✦</span> Your civilization starts with a single gathering place.</p>
+            <span class="view-label"><span aria-hidden="true">◉</span> OVERVIEW</span>
+          </div>
+        </section>
+
+        <aside class="sidebar sidebar-right" aria-label="Game actions and levels">
+          <div class="panel action-panel">
+            <p class="eyebrow">READY TO BEGIN?</p>
+            <h2>Build a future<br>from the ground up.</h2>
+            <p class="muted action-copy">Take your first step into a world shaped by your choices.</p>
+            <button class="button button-primary" id="start-button" type="button">
+              <span aria-hidden="true">▶</span> Start Game
+            </button>
+            <button class="button button-secondary" id="restart-button" type="button">
+              <span aria-hidden="true">↻</span> Restart Game
+            </button>
+            <div class="instruction-note">
+              <span class="instruction-icon" aria-hidden="true">i</span>
+              <p>Explore your new homeland. More ways to play arrive in future phases.</p>
+            </div>
+          </div>
+
+          <div class="panel levels-panel">
+            <div class="panel-heading">
+              <h2>Level path</h2>
+              <span class="level-count">01 <span>/</span> 05</span>
+            </div>
+            <ol class="level-list">
+              <li class="level-item current-level"><span class="level-node">1</span><span><strong>Beginner Civilization</strong><small>Available now</small></span><span class="level-state">NOW</span></li>
+              <li class="level-item locked-level"><span class="level-node">2</span><span><strong>Growing Settlement</strong><small>Complete Level 1 first</small></span><span class="level-lock" aria-label="Locked">⌑</span></li>
+              <li class="level-item locked-level"><span class="level-node">3</span><span><strong>Emerging Society</strong><small>Locked</small></span><span class="level-lock" aria-label="Locked">⌑</span></li>
+              <li class="level-item locked-level"><span class="level-node">4</span><span><strong>Thriving Civilization</strong><small>Locked</small></span><span class="level-lock" aria-label="Locked">⌑</span></li>
+              <li class="level-item locked-level"><span class="level-node">5</span><span><strong>Grand Civilization</strong><small>Locked</small></span><span class="level-lock" aria-label="Locked">⌑</span></li>
+            </ol>
+          </div>
+          <p class="phase-note"><span aria-hidden="true">✧</span> More of your story is yet to unfold.</p>
+        </aside>
+      </section>
+
+      <footer class="footer">
+        <span>MINI CIVILIZATION <span class="footer-separator">•</span> PHASE 1 FOUNDATION</span>
+        <span>GROW AT YOUR OWN PACE <span aria-hidden="true">✦</span></span>
+      </footer>
+    </main>
+  </body>
+</html>
