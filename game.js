@@ -17,6 +17,9 @@
   const playerPosition = document.querySelector("#player-position");
   const crystalCount = document.querySelector("#crystal-count");
   const selectedObjectName = document.querySelector("#selected-object-name");
+  const inventoryCount = document.querySelector("#inventory-count");
+  const inventoryEmpty = document.querySelector("#inventory-empty");
+  const inventoryList = document.querySelector("#inventory-list");
   const resourceValues = {
     food: document.querySelector("#food-value"),
     wood: document.querySelector("#wood-value"),
@@ -38,14 +41,56 @@
     { number: 4, title: "Thriving Civilization", lockedText: "Locked" },
     { number: 5, title: "Grand Civilization", lockedText: "Locked" }
   ];
-  const crystalDefinitions = [
-    { id: "amethyst", name: "Amethyst", x: 330, y: 242, size: 29, color: "#b78cff", reward: 10, phase: 0.4 },
-    { id: "rose-quartz", name: "Rose Quartz", x: 687, y: 242, size: 25, color: "#f08cbd", reward: 10, phase: 1.8 },
-    { id: "citrine", name: "Citrine", x: 322, y: 492, size: 27, color: "#f4ce69", reward: 10, phase: 2.7 },
-    { id: "aquamarine", name: "Aquamarine", x: 735, y: 455, size: 30, color: "#67d6d1", reward: 10, phase: 0.9 },
-    { id: "geode-heart", name: "Geode Heart", x: 500, y: 202, size: 35, color: "#9b8cff", reward: 20, phase: 2.1 },
-    { id: "moonstone", name: "Moonstone", x: 510, y: 550, size: 24, color: "#b9e5e8", reward: 10, phase: 3.4 }
+  const crystalTypes = [
+    { id: "ruby", name: "Ruby Crystal", description: "A vivid red gem from warm, iron-rich stone.", rarity: "Uncommon", points: 10, bonus: 2, color: "#ec5366" },
+    { id: "sapphire", name: "Sapphire Crystal", description: "A deep blue crystal formed in cool geode pockets.", rarity: "Rare", points: 12, bonus: 5, color: "#5b9cff" },
+    { id: "emerald", name: "Emerald Crystal", description: "A bright green shard carrying the valley's natural energy.", rarity: "Uncommon", points: 10, bonus: 2, color: "#55d48b" },
+    { id: "amethyst", name: "Amethyst Crystal", description: "A violet crystal prized for its clear faceted glow.", rarity: "Rare", points: 15, bonus: 5, color: "#b78cff" },
+    { id: "diamond", name: "Diamond Crystal", description: "A brilliant, exceptionally rare crystal from the deepest seam.", rarity: "Legendary", points: 25, bonus: 15, color: "#d8f6ff" },
+    { id: "legacy-amethyst", name: "Amethyst", description: "A purple crystal discovered in the original geode valley.", rarity: "Rare", points: 10, bonus: 0, color: "#b78cff" },
+    { id: "legacy-rose-quartz", name: "Rose Quartz", description: "A soft pink mineral from the valley floor.", rarity: "Common", points: 10, bonus: 0, color: "#f08cbd" },
+    { id: "legacy-citrine", name: "Citrine", description: "A golden stone warmed by the valley sun.", rarity: "Common", points: 10, bonus: 0, color: "#f4ce69" },
+    { id: "legacy-aquamarine", name: "Aquamarine", description: "A cool blue-green crystal from a hidden spring.", rarity: "Uncommon", points: 10, bonus: 0, color: "#67d6d1" },
+    { id: "legacy-geode-heart", name: "Geode Heart", description: "A luminous cluster gathered from the central geode.", rarity: "Rare", points: 20, bonus: 0, color: "#9b8cff" },
+    { id: "legacy-moonstone", name: "Moonstone", description: "A pale crystal with a gentle pearly sheen.", rarity: "Uncommon", points: 10, bonus: 0, color: "#b9e5e8" }
   ];
+  const crystalTypesById = new Map(crystalTypes.map((type) => [type.id, type]));
+  function createCrystal(id, typeId, x, y, size, phase) {
+    const type = crystalTypesById.get(typeId);
+    if (!type) throw new Error(`Unknown crystal type: ${typeId}`);
+    return {
+      id,
+      typeId,
+      name: type.name,
+      x,
+      y,
+      size,
+      color: type.color,
+      reward: type.points + type.bonus,
+      bonus: type.bonus,
+      phase
+    };
+  }
+
+  const crystalDefinitions = [
+    createCrystal("amethyst", "legacy-amethyst", 330, 242, 29, 0.4),
+    createCrystal("rose-quartz", "legacy-rose-quartz", 687, 242, 25, 1.8),
+    createCrystal("citrine", "legacy-citrine", 322, 492, 27, 2.7),
+    createCrystal("aquamarine", "legacy-aquamarine", 735, 455, 30, 0.9),
+    createCrystal("geode-heart", "legacy-geode-heart", 500, 202, 35, 2.1),
+    createCrystal("moonstone", "legacy-moonstone", 510, 550, 24, 3.4),
+    createCrystal("ruby-east", "ruby", 165, 315, 25, 0.8),
+    createCrystal("ruby-west", "ruby", 842, 386, 23, 2.4),
+    createCrystal("sapphire-east", "sapphire", 285, 166, 26, 1.1),
+    createCrystal("sapphire-west", "sapphire", 778, 155, 24, 2.9),
+    createCrystal("emerald-east", "emerald", 110, 272, 25, 1.7),
+    createCrystal("emerald-west", "emerald", 865, 545, 26, 3.1),
+    createCrystal("amethyst-north", "amethyst", 392, 211, 25, 0.2),
+    createCrystal("amethyst-south", "amethyst", 608, 211, 27, 2.2),
+    createCrystal("diamond-east", "diamond", 220, 560, 24, 1.3),
+    createCrystal("diamond-west", "diamond", 755, 565, 28, 3.6)
+  ];
+  const crystalDefinitionsById = new Map(crystalDefinitions.map((crystal) => [crystal.id, crystal]));
   const savedProgress = loadProgress();
   const state = {
     started: false,
@@ -235,6 +280,7 @@
     renderLevelTitle();
     renderLevelPath();
     renderPlayerStatus();
+    renderInventory();
   }
 
   function renderPlayerStatus() {
@@ -243,6 +289,61 @@
     playerPosition.textContent = `${Math.round(state.player.x)}, ${Math.round(state.player.y)}`;
     crystalCount.textContent = `${collected} / ${crystalDefinitions.length}`;
     selectedObjectName.textContent = state.selectedObjectName || "No crystal selected";
+  }
+
+  function renderInventory() {
+    const quantities = new Map();
+    state.collectedCrystalIds.forEach((crystalId) => {
+      const crystal = crystalDefinitionsById.get(crystalId);
+      if (crystal) {
+        quantities.set(crystal.typeId, (quantities.get(crystal.typeId) || 0) + 1);
+      }
+    });
+
+    const items = crystalTypes
+      .filter((type) => quantities.has(type.id))
+      .map((type) => {
+        const item = document.createElement("li");
+        item.className = "inventory-item";
+
+        const icon = document.createElement("span");
+        icon.className = "inventory-gem";
+        icon.setAttribute("aria-hidden", "true");
+        icon.style.setProperty("--gem-color", type.color);
+        icon.textContent = "◆";
+
+        const details = document.createElement("div");
+        details.className = "inventory-details";
+        const topline = document.createElement("div");
+        topline.className = "inventory-topline";
+        const name = document.createElement("strong");
+        name.textContent = type.name;
+        const rarity = document.createElement("small");
+        rarity.textContent = type.rarity;
+        topline.append(name, rarity);
+
+        const description = document.createElement("p");
+        description.className = "inventory-description";
+        description.textContent = type.description;
+
+        const facts = document.createElement("div");
+        facts.className = "inventory-facts";
+        const quantity = document.createElement("span");
+        quantity.textContent = `Quantity: ${quantities.get(type.id)}`;
+        const value = document.createElement("span");
+        value.textContent = `Value: ${type.points} points${type.bonus ? ` + ${type.bonus} rarity bonus` : ""}`;
+        facts.append(quantity, value);
+
+        details.append(topline, description, facts);
+        item.append(icon, details);
+        return item;
+      });
+
+    const total = state.collectedCrystalIds.size;
+    inventoryCount.textContent = `${total} ${total === 1 ? "crystal" : "crystals"}`;
+    inventoryEmpty.hidden = total > 0;
+    inventoryList.hidden = total === 0;
+    inventoryList.replaceChildren(...items);
   }
 
   function showRestoredProgress() {
@@ -769,6 +870,9 @@
       return;
     }
 
+    const type = crystalTypesById.get(crystal.typeId);
+    if (!type) throw new Error(`Missing crystal metadata: ${crystal.typeId}`);
+
     state.selectedCrystalId = crystal.id;
     state.selectedObjectName = crystal.name;
     if (state.collectedCrystalIds.has(crystal.id)) {
@@ -787,7 +891,8 @@
     });
     saveProgress();
     renderGameState();
-    const message = `${crystal.name} collected! +${crystal.reward} score`;
+    const bonusMessage = crystal.bonus ? ` (${type.rarity} bonus: +${crystal.bonus})` : "";
+    const message = `${crystal.name} collected! +${crystal.reward} points${bonusMessage}`;
     settlementStatus.textContent = message;
     worldStatus.textContent = message;
     drawWorld(state.lastTime);
