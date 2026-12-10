@@ -20,6 +20,24 @@
   const inventoryCount = document.querySelector("#inventory-count");
   const inventoryEmpty = document.querySelector("#inventory-empty");
   const inventoryList = document.querySelector("#inventory-list");
+  const challengeTitle = document.querySelector("#challenge-title");
+  const challengeStatus = document.querySelector("#challenge-status");
+  const challengeGoal = document.querySelector("#challenge-goal");
+  const challengeTimer = document.querySelector("#challenge-timer");
+  const challengeProgressLabel = document.querySelector("#challenge-progress-label");
+  const challengeBonusValue = document.querySelector("#challenge-bonus-value");
+  const challengeTimeProgress = document.querySelector("#challenge-time-progress");
+  const challengeTimeFill = document.querySelector("#challenge-time-fill");
+  const challengeProgress = document.querySelector("#challenge-progress");
+  const challengeProgressFill = document.querySelector("#challenge-progress-fill");
+  const challengeMessage = document.querySelector("#challenge-message");
+  const challengeResult = document.querySelector("#challenge-result");
+  const challengeResultMessage = document.querySelector("#challenge-result-message");
+  const challengeFinalScore = document.querySelector("#challenge-final-score");
+  const challengeTotalScore = document.querySelector("#challenge-total-score");
+  const retryChallengeButton = document.querySelector("#retry-challenge-button");
+  const continueChallengeButton = document.querySelector("#continue-challenge-button");
+  const challengePanel = document.querySelector(".challenge-panel");
   const resourceValues = {
     food: document.querySelector("#food-value"),
     wood: document.querySelector("#wood-value"),
@@ -41,6 +59,14 @@
     { number: 4, title: "Thriving Civilization", lockedText: "Locked" },
     { number: 5, title: "Grand Civilization", lockedText: "Locked" }
   ];
+  const challenges = [
+    { number: 1, target: 5, seconds: 120, bonus: 50 },
+    { number: 2, target: 10, seconds: 110, bonus: 75 },
+    { number: 3, target: 15, seconds: 100, bonus: 100 },
+    { number: 4, target: 20, seconds: 90, bonus: 150 },
+    { number: 5, target: 25, seconds: 80, bonus: 200 }
+  ];
+  const challengeStatuses = ["ready", "active", "success", "expired", "complete"];
   const crystalTypes = [
     { id: "ruby", name: "Ruby Crystal", description: "A vivid red gem from warm, iron-rich stone.", rarity: "Uncommon", points: 10, bonus: 2, color: "#ec5366" },
     { id: "sapphire", name: "Sapphire Crystal", description: "A deep blue crystal formed in cool geode pockets.", rarity: "Rare", points: 12, bonus: 5, color: "#5b9cff" },
@@ -88,17 +114,27 @@
     createCrystal("amethyst-north", "amethyst", 392, 211, 25, 0.2),
     createCrystal("amethyst-south", "amethyst", 608, 211, 27, 2.2),
     createCrystal("diamond-east", "diamond", 220, 560, 24, 1.3),
-    createCrystal("diamond-west", "diamond", 755, 565, 28, 3.6)
+    createCrystal("diamond-west", "diamond", 755, 565, 28, 3.6),
+    createCrystal("ruby-north", "ruby", 100, 190, 24, 1.5),
+    createCrystal("sapphire-north", "sapphire", 900, 155, 25, 2.5),
+    createCrystal("emerald-north", "emerald", 300, 600, 25, 0.6),
+    createCrystal("emerald-south", "emerald", 430, 600, 24, 1.9),
+    createCrystal("amethyst-east", "amethyst", 630, 600, 27, 2.8),
+    createCrystal("diamond-north", "diamond", 950, 500, 25, 1.2),
+    createCrystal("ruby-south", "ruby", 60, 320, 24, 3.2),
+    createCrystal("sapphire-south", "sapphire", 940, 270, 25, 0.3),
+    createCrystal("diamond-south", "diamond", 480, 95, 26, 2.7)
   ];
   const crystalDefinitionsById = new Map(crystalDefinitions.map((crystal) => [crystal.id, crystal]));
   const savedProgress = loadProgress();
   const state = {
-    started: false,
+    started: savedProgress.challenge.status === "active",
     currentLevel: savedProgress.currentLevel,
     score: savedProgress.score,
     resources: savedProgress.resources,
     collectedCrystalIds: new Set(savedProgress.collectedCrystalIds),
     player: { ...savedProgress.player, facingX: 0, facingY: -1, isMoving: false },
+    challenge: { ...savedProgress.challenge, completedChallengeIds: new Set(savedProgress.challenge.completedChallengeIds), timerId: 0, remainingSeconds: 0 },
     keysDown: new Set(),
     selectedCrystalId: null,
     selectedObjectName: "",
@@ -129,7 +165,14 @@
       score: 0,
       resources: { ...initialResources },
       collectedCrystalIds: [],
-      player: { ...initialPlayerPosition }
+      player: { ...initialPlayerPosition },
+      challenge: {
+        currentIndex: 0,
+        status: "ready",
+        deadline: 0,
+        completedChallengeIds: [],
+        lastResultScore: 0
+      }
     };
   }
 
@@ -171,6 +214,20 @@
         saved.player.x <= world.width - playerRadius &&
         saved.player.y >= playerRadius &&
         saved.player.y <= world.height - playerRadius
+      )) &&
+      (!saved.challenge || (
+        Number.isInteger(saved.challenge.currentIndex) &&
+        saved.challenge.currentIndex >= 0 &&
+        saved.challenge.currentIndex < challenges.length &&
+        challengeStatuses.includes(saved.challenge.status) &&
+        Number.isFinite(saved.challenge.deadline) &&
+        saved.challenge.deadline >= 0 &&
+        Array.isArray(saved.challenge.completedChallengeIds) &&
+        saved.challenge.completedChallengeIds.every((id) =>
+          Number.isInteger(id) && id >= 1 && id <= challenges.length
+        ) &&
+        Number.isSafeInteger(saved.challenge.lastResultScore) &&
+        saved.challenge.lastResultScore >= 0
       ));
 
     if (!validProgress) {
@@ -179,6 +236,20 @@
     }
 
     const knownCrystalIds = new Set(crystalDefinitions.map((crystal) => crystal.id));
+    const savedChallenge = saved.challenge || defaultProgress().challenge;
+    const challenge = {
+      currentIndex: savedChallenge.currentIndex,
+      status: savedChallenge.status,
+      deadline: savedChallenge.deadline,
+      completedChallengeIds: Array.from(new Set(savedChallenge.completedChallengeIds)),
+      lastResultScore: savedChallenge.lastResultScore
+    };
+    if (challenge.status === "active" && challenge.deadline <= Date.now()) {
+      challenge.status = "expired";
+      challenge.deadline = 0;
+      challenge.lastResultScore = 0;
+    }
+
     return {
       currentLevel: saved.currentLevel,
       score: saved.score,
@@ -186,7 +257,8 @@
         Object.keys(initialResources).map((resource) => [resource, saved.resources[resource]])
       ),
       collectedCrystalIds: Array.from(new Set(saved.collectedCrystalIds.filter((id) => knownCrystalIds.has(id)))),
-      player: saved.player ? { x: saved.player.x, y: saved.player.y } : { ...initialPlayerPosition }
+      player: saved.player ? { x: saved.player.x, y: saved.player.y } : { ...initialPlayerPosition },
+      challenge
     };
   }
 
@@ -196,7 +268,14 @@
       score: state.score,
       resources: state.resources,
       collectedCrystalIds: Array.from(state.collectedCrystalIds),
-      player: { x: state.player.x, y: state.player.y }
+      player: { x: state.player.x, y: state.player.y },
+      challenge: {
+        currentIndex: state.challenge.currentIndex,
+        status: state.challenge.status,
+        deadline: state.challenge.deadline,
+        completedChallengeIds: Array.from(state.challenge.completedChallengeIds),
+        lastResultScore: state.challenge.lastResultScore
+      }
     };
 
     try {
@@ -281,6 +360,7 @@
     renderLevelPath();
     renderPlayerStatus();
     renderInventory();
+    renderChallenge();
   }
 
   function renderPlayerStatus() {
@@ -344,6 +424,199 @@
     inventoryEmpty.hidden = total > 0;
     inventoryList.hidden = total === 0;
     inventoryList.replaceChildren(...items);
+  }
+
+  function formatTime(seconds) {
+    const minutes = Math.floor(seconds / 60);
+    const remainder = seconds % 60;
+    return `${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
+  }
+
+  function renderChallenge() {
+    const challenge = challenges[state.challenge.currentIndex];
+    if (!challenge) return;
+
+    const collected = state.collectedCrystalIds.size;
+    const progress = Math.min(collected, challenge.target);
+    const remaining = state.challenge.status === "active"
+      ? Math.max(0, Math.ceil((state.challenge.deadline - Date.now()) / 1000))
+      : state.challenge.status === "ready"
+        ? challenge.seconds
+        : state.challenge.remainingSeconds;
+    const isWarning = state.challenge.status === "active" && remaining <= 30;
+
+    challengeTitle.textContent = `Challenge ${challenge.number} of ${challenges.length}`;
+    challengeStatus.textContent = {
+      ready: "READY",
+      active: "IN PROGRESS",
+      success: "COMPLETE",
+      expired: "TIME UP",
+      complete: "ALL COMPLETE"
+    }[state.challenge.status];
+    challengeGoal.textContent = `Collect ${challenge.target} unique crystals total within ${formatTime(challenge.seconds)}.`;
+    challengeTimer.textContent = formatTime(remaining);
+    challengeTimer.classList.toggle("warning", isWarning);
+    challengeBonusValue.textContent = `+${challenge.bonus}`;
+    challengeProgressLabel.textContent = `${progress} / ${challenge.target}`;
+    challengeProgress.setAttribute("aria-valuemax", String(challenge.target));
+    challengeProgress.setAttribute("aria-valuenow", String(progress));
+    challengeProgressFill.style.width = `${(progress / challenge.target) * 100}%`;
+    challengeTimeProgress.setAttribute("aria-valuemax", String(challenge.seconds));
+    challengeTimeProgress.setAttribute("aria-valuenow", String(remaining));
+    challengeTimeFill.style.width = `${(remaining / challenge.seconds) * 100}%`;
+    challengePanel.classList.toggle("time-warning", isWarning);
+
+    if (state.challenge.status === "active") {
+      challengeMessage.textContent = isWarning
+        ? `Only ${formatTime(remaining)} left — find the remaining crystals!`
+        : "Explore the valley and collect unique crystals before time runs out.";
+    } else if (state.challenge.status === "expired") {
+      challengeMessage.textContent = "Time is up. Your crystals and score are safe; retry when ready.";
+    } else if (state.challenge.status === "success" || state.challenge.status === "complete") {
+      challengeMessage.textContent = "Milestone reached — your challenge reward has been saved.";
+    } else if (collected >= challenge.target) {
+      challengeMessage.textContent = "Your saved discoveries meet this target. Start to claim the reward.";
+    } else {
+      challengeMessage.textContent = "Start Game to begin the timed crystal challenge.";
+    }
+
+    const hasResult = ["success", "expired", "complete"].includes(state.challenge.status);
+    challengeResult.hidden = !hasResult;
+    retryChallengeButton.hidden = state.challenge.status !== "expired";
+    continueChallengeButton.hidden =
+      state.challenge.status !== "success" || state.challenge.currentIndex >= challenges.length - 1;
+    challengeResultMessage.textContent = state.challenge.status === "expired"
+      ? `Time is up! You reached ${progress} of ${challenge.target} crystals.`
+      : state.challenge.status === "complete"
+        ? "All five challenges are complete. Your civilization has mastered the geode valley!"
+        : "Challenge complete! The bonus points have been added to your score.";
+    challengeFinalScore.textContent = String(state.challenge.lastResultScore);
+    challengeTotalScore.textContent = String(state.score);
+
+    const isReady = state.challenge.status === "ready";
+    startButton.disabled = !isReady;
+    if (isReady) {
+      startButton.innerHTML = `<span aria-hidden="true">▶</span> ${challenge.number === 1 ? "Start Game" : "Start Challenge"}`;
+      startButton.removeAttribute("aria-label");
+    } else {
+      const startLabel = state.challenge.status === "active"
+        ? "Challenge in Progress"
+        : state.challenge.status === "expired"
+          ? "Challenge Time Up"
+          : "Challenge Complete";
+      startButton.innerHTML = `<span aria-hidden="true">✓</span> ${startLabel}`;
+      startButton.setAttribute("aria-label", startLabel);
+    }
+  }
+
+  function clearChallengeTimer() {
+    if (state.challenge.timerId) {
+      window.clearInterval(state.challenge.timerId);
+      state.challenge.timerId = 0;
+    }
+  }
+
+  function completeChallenge() {
+    const challenge = challenges[state.challenge.currentIndex];
+    if (!challenge || state.challenge.status !== "active") return;
+
+    clearChallengeTimer();
+    state.challenge.remainingSeconds = Math.max(
+      0,
+      Math.ceil((state.challenge.deadline - Date.now()) / 1000)
+    );
+    state.challenge.deadline = 0;
+    state.challenge.completedChallengeIds.add(challenge.number);
+    state.challenge.lastResultScore = challenge.bonus;
+    state.score += challenge.bonus;
+    state.challenge.status = challenge.number === challenges.length ? "complete" : "success";
+    state.started = false;
+    saveProgress();
+    renderGameState();
+    renderChallenge();
+    settlementStatus.textContent = `Challenge ${challenge.number} complete! +${challenge.bonus} bonus points`;
+    worldStatus.textContent = `Challenge complete — +${challenge.bonus} bonus points`;
+  }
+
+  function expireChallenge() {
+    if (state.challenge.status !== "active") return;
+
+    clearChallengeTimer();
+    state.challenge.status = "expired";
+    state.challenge.deadline = 0;
+    state.challenge.remainingSeconds = 0;
+    state.challenge.lastResultScore = 0;
+    state.started = false;
+    saveProgress();
+    renderChallenge();
+    settlementStatus.textContent = "Challenge time is up — your progress is saved";
+    worldStatus.textContent = "Time is up. Retry the challenge or keep your discoveries";
+  }
+
+  function updateChallengeTimer() {
+    if (state.challenge.status !== "active") return;
+    state.challenge.remainingSeconds = Math.max(
+      0,
+      Math.ceil((state.challenge.deadline - Date.now()) / 1000)
+    );
+    if (state.challenge.remainingSeconds === 0) {
+      expireChallenge();
+      return;
+    }
+    renderChallenge();
+  }
+
+  function checkChallengeProgress() {
+    const challenge = challenges[state.challenge.currentIndex];
+    if (
+      state.challenge.status === "active" &&
+      challenge &&
+      state.collectedCrystalIds.size >= challenge.target
+    ) {
+      completeChallenge();
+    } else {
+      renderChallenge();
+    }
+  }
+
+  function beginChallenge() {
+    const challenge = challenges[state.challenge.currentIndex];
+    if (!challenge) return;
+
+    clearChallengeTimer();
+    state.challenge.status = "active";
+    state.challenge.deadline = Date.now() + challenge.seconds * 1000;
+    state.challenge.remainingSeconds = challenge.seconds;
+    state.challenge.lastResultScore = 0;
+    state.started = true;
+    state.challenge.timerId = window.setInterval(updateChallengeTimer, 1000);
+    saveProgress();
+    settlementStatus.textContent = `Challenge ${challenge.number} started — collect ${challenge.target} crystals`;
+    worldStatus.textContent = `Challenge ${challenge.number}: collect ${challenge.target} unique crystals`;
+    checkChallengeProgress();
+  }
+
+  function continueChallenge() {
+    if (state.challenge.status !== "success") return;
+    state.challenge.currentIndex += 1;
+    state.challenge.status = "ready";
+    state.challenge.deadline = 0;
+    state.challenge.remainingSeconds = 0;
+    state.challenge.lastResultScore = 0;
+    saveProgress();
+    renderChallenge();
+    settlementStatus.textContent = `Challenge ${state.challenge.currentIndex + 1} is ready`;
+    worldStatus.textContent = "Begin the next timed crystal challenge when ready";
+  }
+
+  function retryChallenge() {
+    if (state.challenge.status !== "expired") return;
+    state.challenge.status = "ready";
+    state.challenge.deadline = 0;
+    state.challenge.remainingSeconds = 0;
+    state.challenge.lastResultScore = 0;
+    saveProgress();
+    beginChallenge();
   }
 
   function showRestoredProgress() {
@@ -823,22 +1096,24 @@
   }
 
   function startGame() {
-    if (state.started) return;
-    state.started = true;
-    startButton.innerHTML = '<span aria-hidden="true">✓</span> Civilization Started';
-    startButton.disabled = true;
-    startButton.setAttribute("aria-label", "Civilization started");
-    settlementStatus.textContent = "Your civilization has begun";
-    worldStatus.textContent = "Explore the valley and collect its glowing crystals";
+    if (state.challenge.status !== "ready") return;
+    beginChallenge();
   }
 
   function restartGame() {
+    const challengeWasRunning = state.challenge.status === "active";
+    clearChallengeTimer();
     state.started = false;
-    startButton.innerHTML = '<span aria-hidden="true">▶</span> Start Game';
-    startButton.disabled = false;
-    startButton.removeAttribute("aria-label");
+    if (challengeWasRunning || state.challenge.status === "expired") {
+      state.challenge.status = "ready";
+      state.challenge.deadline = 0;
+      state.challenge.remainingSeconds = 0;
+      state.challenge.lastResultScore = 0;
+    }
+    saveProgress();
+    renderChallenge();
     settlementStatus.textContent = "Progress saved — ready to explore";
-    worldStatus.textContent = "Your collected crystals and score are saved";
+    worldStatus.textContent = "Your score, crystals and challenge progress are saved";
     drawWorld(state.lastTime);
   }
 
@@ -895,11 +1170,14 @@
     const message = `${crystal.name} collected! +${crystal.reward} points${bonusMessage}`;
     settlementStatus.textContent = message;
     worldStatus.textContent = message;
+    checkChallengeProgress();
     drawWorld(state.lastTime);
   }
 
   startButton.addEventListener("click", startGame);
   restartButton.addEventListener("click", restartGame);
+  retryChallengeButton.addEventListener("click", retryChallenge);
+  continueChallengeButton.addEventListener("click", continueChallenge);
   window.addEventListener("keydown", handleMovementKeyDown);
   window.addEventListener("keyup", handleMovementKeyUp);
   window.addEventListener("blur", stopPlayerMovement);
@@ -920,5 +1198,11 @@
   renderGameState();
   showRestoredProgress();
   resizeCanvas();
+  if (state.challenge.status === "active") {
+    updateChallengeTimer();
+    if (state.challenge.status === "active") {
+      state.challenge.timerId = window.setInterval(updateChallengeTimer, 1000);
+    }
+  }
   state.animationFrame = window.requestAnimationFrame(animate);
 })();

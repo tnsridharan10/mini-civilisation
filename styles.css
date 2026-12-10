@@ -191,6 +191,34 @@ button { font: inherit; }
 .instruction-icon { width: 15px; height: 15px; flex: 0 0 15px; display: grid; place-items: center; border: 1px solid rgba(195, 214, 106, 0.45); border-radius: 50%; color: var(--lime); font-size: 9px; font-family: Georgia, serif; }
 .instruction-note p { margin: 0; color: #95a599; font-size: 9px; line-height: 1.55; }
 
+.challenge-panel { padding: 16px; }
+.challenge-status { color: var(--lime); font-size: 8px; font-weight: 700; letter-spacing: 0.1em; }
+.challenge-goal { margin: 10px 0 12px; color: #aab8a7; font-size: 9px; line-height: 1.45; }
+.challenge-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.challenge-stats > div { display: grid; gap: 5px; min-width: 0; }
+.challenge-stats span { color: #85988b; font-size: 8px; }
+.challenge-stats strong { color: #e7ecdc; font-size: 11px; }
+.challenge-timer { font-variant-numeric: tabular-nums; }
+.challenge-timer.warning { color: #f0a06f; animation: timer-pulse 900ms ease-in-out infinite alternate; }
+.challenge-time-track, .challenge-progress { height: 4px; overflow: hidden; border-radius: 8px; background: rgba(230, 238, 210, 0.1); }
+.challenge-time-track { margin-top: 12px; }
+.challenge-time-fill, .challenge-progress-fill { height: 100%; display: block; border-radius: inherit; transition: width 240ms ease, background 240ms ease; }
+.challenge-time-fill { width: 100%; background: linear-gradient(90deg, #73c9af, #b6d66b); }
+.challenge-progress { margin-top: 8px; }
+.challenge-progress-fill { width: 0; background: var(--lime); }
+.challenge-message { min-height: 25px; margin: 10px 0 0; color: #aab8a7; font-size: 8px; line-height: 1.5; }
+.challenge-result { margin-top: 9px; padding-top: 10px; border-top: 1px solid var(--border); }
+.challenge-result p { margin: 0 0 7px; color: #e4e9dc; font-size: 9px; line-height: 1.45; }
+.challenge-result p + p { color: #aab8a7; }
+.challenge-result strong { color: var(--lime); }
+.challenge-result .button + .button { margin-top: 7px; }
+.challenge-panel.time-warning .challenge-time-fill { background: #e48668; }
+
+@keyframes timer-pulse {
+  from { opacity: 0.72; }
+  to { opacity: 1; }
+}
+
 .levels-panel { padding: 15px 16px 11px; }
 .level-count { color: #bdcaad; font-size: 10px; font-weight: 600; }
 .level-count span { color: #708475; }
@@ -219,8 +247,8 @@ button { font: inherit; }
 @media (max-width: 1080px) {
   .game-shell { padding-right: 26px; padding-left: 26px; }
   .game-layout { grid-template-columns: minmax(190px, 0.8fr) minmax(350px, 1.8fr); gap: 20px; }
-  .sidebar-right { grid-column: 1 / -1; grid-template-columns: minmax(220px, 0.8fr) minmax(300px, 1.2fr) auto; align-items: start; }
-  .phase-note { align-self: center; max-width: 130px; }
+  .sidebar-right { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .phase-note { grid-column: 1 / -1; align-self: center; max-width: none; }
   .world-frame { aspect-ratio: 1.45; }
 }
 
@@ -260,4 +288,5 @@ button { font: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+  .challenge-timer.warning { animation: none; }
 }

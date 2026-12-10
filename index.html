@@ -133,9 +133,36 @@
             </button>
             <div class="instruction-note">
               <span class="instruction-icon" aria-hidden="true">i</span>
-              <p>Collect glowing crystals to grow your score. Restart keeps your discoveries.</p>
+              <p>Start a timed crystal challenge. Your score and inventory stay saved.</p>
             </div>
           </div>
+
+          <section class="panel challenge-panel" aria-labelledby="challenge-title">
+            <div class="panel-heading">
+              <h2 id="challenge-title">Challenge 1 of 5</h2>
+              <span class="challenge-status" id="challenge-status">READY</span>
+            </div>
+            <p class="challenge-goal" id="challenge-goal">Collect 5 crystals to complete this challenge.</p>
+            <div class="challenge-stats">
+              <div><span>Time left</span><strong class="challenge-timer" id="challenge-timer">02:00</strong></div>
+              <div><span>Crystals</span><strong id="challenge-progress-label">0 / 5</strong></div>
+              <div><span>Bonus</span><strong id="challenge-bonus-value">+50</strong></div>
+            </div>
+            <div class="challenge-time-track" id="challenge-time-progress" role="progressbar" aria-label="Challenge time remaining" aria-valuemin="0" aria-valuemax="120" aria-valuenow="120">
+              <span class="challenge-time-fill" id="challenge-time-fill"></span>
+            </div>
+            <div class="challenge-progress" id="challenge-progress" role="progressbar" aria-label="Challenge crystal progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0">
+              <span class="challenge-progress-fill" id="challenge-progress-fill"></span>
+            </div>
+            <p class="challenge-message" id="challenge-message" aria-live="polite">Start Game to begin the timed challenge.</p>
+            <div class="challenge-result" id="challenge-result" aria-live="polite" hidden>
+              <p id="challenge-result-message"></p>
+              <p>Challenge bonus: <strong id="challenge-final-score">0</strong> pts</p>
+              <p>Total score: <strong id="challenge-total-score">0</strong></p>
+              <button class="button button-secondary" id="retry-challenge-button" type="button" hidden>Retry Challenge</button>
+              <button class="button button-primary" id="continue-challenge-button" type="button" hidden>Continue</button>
+            </div>
+          </section>
 
           <div class="panel levels-panel">
             <div class="panel-heading">
@@ -149,7 +176,7 @@
       </section>
 
       <footer class="footer">
-        <span>MINI CIVILIZATION <span class="footer-separator">•</span> PHASE 4 INVENTORY</span>
+        <span>MINI CIVILIZATION <span class="footer-separator">•</span> PHASE 5 CHALLENGES</span>
         <span>GROW AT YOUR OWN PACE <span aria-hidden="true">✦</span></span>
       </footer>
     </main>

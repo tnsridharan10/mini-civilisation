@@ -1,6 +1,6 @@
 # Mini Civilization
 
-Phase 4 of the G0083 Mini Civilization 2D strategy game.
+Phase 5 of the G0083 Mini Civilization 2D strategy game.
 
 ## Run locally
 
@@ -15,7 +15,7 @@ required.
 - `game.js` initializes and saves game progress, renders the five-level path
   and settlement, and handles movement, crystal inventory, and Start/Restart.
 
-## Phase 1–4 scope
+## Phase 1–5 scope
 
 Level 1 starts with a score of 0 and 120 food, 80 wood, and 60 stone. Levels
 2–5 remain locked; the level definitions and state-driven interface are ready
@@ -30,4 +30,10 @@ Position, score, and discoveries are saved. Later levels remain locked;
 the inventory groups collected items by crystal type and shows quantity,
 description, rarity, and point value. Ruby, Sapphire, Emerald, Amethyst, and
 Diamond crystals award points, with rarity bonuses for higher-grade finds.
-Building and level completion are out of scope.
+Timed challenges use cumulative unique-discovery milestones of 5, 10, 15, 20,
+and 25 crystals. Each challenge has its own countdown and completion bonus;
+retrying does not remove collected crystals or score. The current challenge,
+timer deadline, milestone rewards, inventory, player position, and score are
+saved in browser storage. Active timers resume after a page refresh. Challenge
+durations are 2:00, 1:50, 1:40, 1:30, and 1:20 respectively. Level 2–5 gameplay,
+building, and advanced resource collection remain out of scope.
