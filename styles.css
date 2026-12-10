@@ -115,6 +115,11 @@ button { font: inherit; }
 .settlement-status { display: flex; align-items: center; gap: 7px; margin-top: 12px; color: #9bab9d; font-size: 9px; }
 .status-sparkle { color: var(--lime); font-size: 15px; }
 
+.player-panel { display: grid; gap: 10px; padding: 15px 18px; }
+.player-status-pill { color: var(--lime); font-size: 8px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.player-detail-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: #9bab9d; font-size: 9px; }
+.player-detail-row strong { max-width: 62%; color: #e3e8da; font-size: 9px; font-weight: 600; text-align: right; }
+
 .resources-panel { padding: 16px 18px 13px; }
 .subtle-icon { color: #9faf75; font-size: 17px; }
 .resource-list { display: grid; gap: 12px; margin: 16px 0 12px; padding: 0; list-style: none; }
@@ -222,7 +227,7 @@ button { font: inherit; }
   .world-heading h2 { font-size: 18px; }
   .world-frame { min-height: 260px; aspect-ratio: 1.28; }
   .sidebar-left { grid-template-columns: 1fr 1fr; }
-  .level-panel { grid-column: 1 / -1; }
+  .level-panel, .player-panel { grid-column: 1 / -1; }
   .technology-panel { grid-column: 1 / -1; }
   .sidebar-right { grid-column: auto; grid-template-columns: 1fr; }
   .phase-note { max-width: none; min-height: 20px; }

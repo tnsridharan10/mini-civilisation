@@ -13,6 +13,10 @@
   const levelProgress = document.querySelector("#level-progress");
   const levelProgressFill = document.querySelector("#level-progress-fill");
   const levelCount = document.querySelector("#level-count");
+  const playerMotionStatus = document.querySelector("#player-motion-status");
+  const playerPosition = document.querySelector("#player-position");
+  const crystalCount = document.querySelector("#crystal-count");
+  const selectedObjectName = document.querySelector("#selected-object-name");
   const resourceValues = {
     food: document.querySelector("#food-value"),
     wood: document.querySelector("#wood-value"),
@@ -22,6 +26,9 @@
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const world = { width: 1000, height: 680 };
+  const playerRadius = 22;
+  const playerSpeed = 230;
+  const initialPlayerPosition = { x: 500, y: 500 };
   const saveKey = "mini-civilization-progress";
   const initialResources = { food: 120, wood: 80, stone: 60 };
   const levels = [
@@ -46,8 +53,15 @@
     score: savedProgress.score,
     resources: savedProgress.resources,
     collectedCrystalIds: new Set(savedProgress.collectedCrystalIds),
+    player: { ...savedProgress.player, facingX: 0, facingY: -1, isMoving: false },
+    keysDown: new Set(),
+    selectedCrystalId: null,
+    selectedObjectName: "",
+    collectionEffects: [],
+    progressNeedsSave: false,
     animationFrame: 0,
     lastTime: 0,
+    lastUpdateTime: 0,
     resizeObserver: null,
     resizeTimeout: 0
   };
@@ -69,7 +83,8 @@
       currentLevel: 1,
       score: 0,
       resources: { ...initialResources },
-      collectedCrystalIds: []
+      collectedCrystalIds: [],
+      player: { ...initialPlayerPosition }
     };
   }
 
@@ -103,7 +118,15 @@
       Number.isSafeInteger(saved.score) &&
       saved.score >= 0 &&
       validResources &&
-      Array.isArray(saved.collectedCrystalIds);
+      Array.isArray(saved.collectedCrystalIds) &&
+      (!saved.player || (
+        Number.isFinite(saved.player.x) &&
+        Number.isFinite(saved.player.y) &&
+        saved.player.x >= playerRadius &&
+        saved.player.x <= world.width - playerRadius &&
+        saved.player.y >= playerRadius &&
+        saved.player.y <= world.height - playerRadius
+      ));
 
     if (!validProgress) {
       console.warn("Ignoring invalid civilization progress.");
@@ -117,7 +140,8 @@
       resources: Object.fromEntries(
         Object.keys(initialResources).map((resource) => [resource, saved.resources[resource]])
       ),
-      collectedCrystalIds: saved.collectedCrystalIds.filter((id) => knownCrystalIds.has(id))
+      collectedCrystalIds: Array.from(new Set(saved.collectedCrystalIds.filter((id) => knownCrystalIds.has(id)))),
+      player: saved.player ? { x: saved.player.x, y: saved.player.y } : { ...initialPlayerPosition }
     };
   }
 
@@ -126,11 +150,13 @@
       currentLevel: state.currentLevel,
       score: state.score,
       resources: state.resources,
-      collectedCrystalIds: Array.from(state.collectedCrystalIds)
+      collectedCrystalIds: Array.from(state.collectedCrystalIds),
+      player: { x: state.player.x, y: state.player.y }
     };
 
     try {
       window.localStorage.setItem(saveKey, JSON.stringify(progress));
+      state.progressNeedsSave = false;
     } catch (error) {
       console.error("Could not save civilization progress.", error);
     }
@@ -208,6 +234,15 @@
     });
     renderLevelTitle();
     renderLevelPath();
+    renderPlayerStatus();
+  }
+
+  function renderPlayerStatus() {
+    const collected = state.collectedCrystalIds.size;
+    playerMotionStatus.textContent = state.player.isMoving ? "Moving" : "Idle";
+    playerPosition.textContent = `${Math.round(state.player.x)}, ${Math.round(state.player.y)}`;
+    crystalCount.textContent = `${collected} / ${crystalDefinitions.length}`;
+    selectedObjectName.textContent = state.selectedObjectName || "No crystal selected";
   }
 
   function showRestoredProgress() {
@@ -412,6 +447,81 @@
     context.lineTo(size * 0.1, -size * 0.78);
     context.lineTo(size * 0.4, -size * 1.08);
     context.stroke();
+
+    if (state.selectedCrystalId === crystal.id) {
+      context.strokeStyle = "rgba(255, 255, 232, 0.9)";
+      context.lineWidth = 2;
+      context.beginPath();
+      context.ellipse(0, -size * 0.58, size * 0.82, size * 1.03, 0, 0, Math.PI * 2);
+      context.stroke();
+    }
+    context.restore();
+  }
+
+  function drawCollectionEffects(time) {
+    state.collectionEffects = state.collectionEffects.filter((effect) => time - effect.startedAt < 650);
+    state.collectionEffects.forEach((effect) => {
+      const progress = Math.max(0, Math.min(1, (time - effect.startedAt) / 650));
+      context.save();
+      context.globalAlpha = 1 - progress;
+      context.strokeStyle = effect.color;
+      context.lineWidth = 3;
+      context.beginPath();
+      context.arc(effect.x, effect.y, 10 + progress * 28, 0, Math.PI * 2);
+      context.stroke();
+      for (let index = 0; index < 8; index += 1) {
+        const angle = (Math.PI * 2 * index) / 8;
+        const distance = 8 + progress * 34;
+        context.fillStyle = effect.color;
+        context.beginPath();
+        context.arc(
+          effect.x + Math.cos(angle) * distance,
+          effect.y + Math.sin(angle) * distance,
+          2.5 * (1 - progress),
+          0,
+          Math.PI * 2
+        );
+        context.fill();
+      }
+      context.restore();
+    });
+  }
+
+  function drawPlayer(time) {
+    const bob = prefersReducedMotion
+      ? 0
+      : (state.player.isMoving ? Math.sin(time / 65) * 2 : Math.sin(time / 420) * 1.1);
+    context.save();
+    context.translate(state.player.x, state.player.y + bob);
+
+    context.fillStyle = "rgba(27, 35, 44, 0.28)";
+    context.beginPath();
+    context.ellipse(0, 8, 15, 7, 0, 0, Math.PI * 2);
+    context.fill();
+
+    context.fillStyle = "#493b52";
+    roundedRect(-8, 3, 5, 11, 2, "#493b52");
+    roundedRect(3, 3, 5, 11, 2, "#493b52");
+    context.fillStyle = "#5373a0";
+    context.beginPath();
+    context.ellipse(0, -1, 11, 13, 0, 0, Math.PI * 2);
+    context.fill();
+
+    context.fillStyle = "#e8c69f";
+    context.beginPath();
+    context.arc(0, -13, 6, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#43374a";
+    context.beginPath();
+    context.arc(0, -15, 6.5, Math.PI, Math.PI * 2);
+    context.fill();
+
+    const facingX = state.player.facingX;
+    const facingY = state.player.facingY;
+    context.fillStyle = "#fff0bc";
+    context.beginPath();
+    context.arc(facingX * 5, -13 + facingY * 4, 1.4, 0, Math.PI * 2);
+    context.fill();
     context.restore();
   }
 
@@ -516,6 +626,8 @@
     drawHut(578, 443, 0.78, "#a3774a");
     trees.slice(8).forEach(([x, y, scale]) => drawTree(x, y, scale, time));
     crystalDefinitions.forEach((crystal) => drawCrystal(crystal, time));
+    drawCollectionEffects(time);
+    drawPlayer(time);
 
     ctx.fillStyle = "rgba(31, 64, 40, 0.64)";
     ctx.font = "600 12px 'DM Sans', sans-serif";
@@ -533,8 +645,75 @@
     ctx.fillRect(0, 0, world.width, world.height);
   }
 
+  function updatePlayer(deltaSeconds) {
+    const horizontal =
+      (state.keysDown.has("ArrowRight") || state.keysDown.has("KeyD") ? 1 : 0) -
+      (state.keysDown.has("ArrowLeft") || state.keysDown.has("KeyA") ? 1 : 0);
+    const vertical =
+      (state.keysDown.has("ArrowDown") || state.keysDown.has("KeyS") ? 1 : 0) -
+      (state.keysDown.has("ArrowUp") || state.keysDown.has("KeyW") ? 1 : 0);
+    const directionLength = Math.hypot(horizontal, vertical);
+
+    if (directionLength === 0) {
+      state.player.isMoving = false;
+      renderPlayerStatus();
+      return;
+    }
+
+    const directionX = horizontal / directionLength;
+    const directionY = vertical / directionLength;
+    state.player.facingX = directionX;
+    state.player.facingY = directionY;
+
+    const nextX = Math.max(
+      playerRadius,
+      Math.min(world.width - playerRadius, state.player.x + directionX * playerSpeed * deltaSeconds)
+    );
+    const nextY = Math.max(
+      playerRadius,
+      Math.min(world.height - playerRadius, state.player.y + directionY * playerSpeed * deltaSeconds)
+    );
+    state.player.isMoving = nextX !== state.player.x || nextY !== state.player.y;
+
+    if (state.player.isMoving) {
+      state.player.x = nextX;
+      state.player.y = nextY;
+      state.progressNeedsSave = true;
+    }
+    renderPlayerStatus();
+  }
+
+  function handleMovementKeyDown(event) {
+    const movementKeys = [
+      "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight",
+      "KeyW", "KeyA", "KeyS", "KeyD"
+    ];
+    if (!movementKeys.includes(event.code)) return;
+    if (event.target instanceof Element && event.target.closest("button, a, input, textarea, select, [contenteditable='true']")) return;
+
+    event.preventDefault();
+    state.keysDown.add(event.code);
+  }
+
+  function handleMovementKeyUp(event) {
+    if (!state.keysDown.delete(event.code)) return;
+    if (state.progressNeedsSave) saveProgress();
+  }
+
+  function stopPlayerMovement() {
+    state.keysDown.clear();
+    state.player.isMoving = false;
+    renderPlayerStatus();
+    if (state.progressNeedsSave) saveProgress();
+  }
+
   function animate(timestamp) {
     syncCanvasSize();
+    const deltaSeconds = state.lastUpdateTime
+      ? Math.min((timestamp - state.lastUpdateTime) / 1000, 0.05)
+      : 0;
+    state.lastUpdateTime = timestamp;
+    updatePlayer(deltaSeconds);
     if (timestamp - state.lastTime > 33) {
       state.lastTime = timestamp;
       drawWorld(timestamp);
@@ -571,6 +750,18 @@
     );
   }
 
+  function updateCrystalSelection(event) {
+    const crystal = crystalAtEvent(event);
+    const selectedId = crystal ? crystal.id : null;
+    if (selectedId === state.selectedCrystalId) return crystal;
+
+    state.selectedCrystalId = selectedId;
+    state.selectedObjectName = crystal ? crystal.name : "";
+    renderPlayerStatus();
+    drawWorld(state.lastTime);
+    return crystal;
+  }
+
   function handleCanvasClick(event) {
     const crystal = crystalAtEvent(event);
     if (!crystal) {
@@ -578,13 +769,22 @@
       return;
     }
 
+    state.selectedCrystalId = crystal.id;
+    state.selectedObjectName = crystal.name;
     if (state.collectedCrystalIds.has(crystal.id)) {
+      renderPlayerStatus();
       worldStatus.textContent = `${crystal.name} was already discovered`;
       return;
     }
 
     state.collectedCrystalIds.add(crystal.id);
     state.score += crystal.reward;
+    state.collectionEffects.push({
+      x: crystal.x,
+      y: crystal.y,
+      color: crystal.color,
+      startedAt: performance.now()
+    });
     saveProgress();
     renderGameState();
     const message = `${crystal.name} collected! +${crystal.reward} score`;
@@ -595,9 +795,13 @@
 
   startButton.addEventListener("click", startGame);
   restartButton.addEventListener("click", restartGame);
+  window.addEventListener("keydown", handleMovementKeyDown);
+  window.addEventListener("keyup", handleMovementKeyUp);
+  window.addEventListener("blur", stopPlayerMovement);
+  window.addEventListener("pagehide", stopPlayerMovement);
   canvas.addEventListener("click", handleCanvasClick);
   canvas.addEventListener("pointermove", (event) => {
-    canvas.style.cursor = crystalAtEvent(event) ? "pointer" : "crosshair";
+    canvas.style.cursor = updateCrystalSelection(event) ? "pointer" : "crosshair";
   });
   window.addEventListener("resize", scheduleCanvasResize, { passive: true });
   if (window.visualViewport) {
@@ -611,7 +815,5 @@
   renderGameState();
   showRestoredProgress();
   resizeCanvas();
-  if (!prefersReducedMotion) {
-    state.animationFrame = window.requestAnimationFrame(animate);
-  }
+  state.animationFrame = window.requestAnimationFrame(animate);
 })();

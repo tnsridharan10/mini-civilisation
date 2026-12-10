@@ -49,6 +49,16 @@
             </div>
           </div>
 
+          <div class="panel player-panel" aria-label="Player status">
+            <div class="panel-heading">
+              <h2>Explorer</h2>
+              <span class="player-status-pill" id="player-motion-status">Idle</span>
+            </div>
+            <div class="player-detail-row"><span>Position</span><strong id="player-position">500, 500</strong></div>
+            <div class="player-detail-row"><span>Crystals found</span><strong id="crystal-count">0 / 6</strong></div>
+            <div class="player-detail-row"><span>Selected object</span><strong id="selected-object-name">No crystal selected</strong></div>
+          </div>
+
           <div class="panel resources-panel">
             <div class="panel-heading">
               <h2>Resources</h2>
@@ -89,14 +99,14 @@
             <div class="world-coordinates"><span class="coordinate-dot"></span> GEODE VALLEY <span class="coordinate-divider">/</span> DAY 1</div>
           </div>
           <div class="world-frame">
-            <canvas id="game-canvas" aria-label="A green valley settlement with trees, rocks, glowing crystals, and a central gathering area">
+            <canvas id="game-canvas" tabindex="0" aria-describedby="movement-instructions" aria-label="A green valley settlement with trees, rocks, glowing crystals, and a moving explorer">
               Your browser does not support HTML Canvas.
             </canvas>
             <div class="world-caption"><span class="caption-pin" aria-hidden="true">⌖</span> THE FIRST SETTLEMENT</div>
             <div class="world-status" id="world-status" aria-live="polite">Click a glowing crystal to collect it</div>
           </div>
           <div class="world-controls">
-            <p><span class="control-spark" aria-hidden="true">✦</span> Click a glowing crystal to collect it and grow your score.</p>
+            <p id="movement-instructions"><span class="control-spark" aria-hidden="true">✦</span> Move with Arrow keys or W A S D. Hover to select, click to collect.</p>
             <span class="view-label"><span aria-hidden="true">◉</span> OVERVIEW</span>
           </div>
         </section>
@@ -130,7 +140,7 @@
       </section>
 
       <footer class="footer">
-        <span>MINI CIVILIZATION <span class="footer-separator">•</span> PHASE 2 EXPLORATION</span>
+        <span>MINI CIVILIZATION <span class="footer-separator">•</span> PHASE 3 EXPLORATION</span>
         <span>GROW AT YOUR OWN PACE <span aria-hidden="true">✦</span></span>
       </footer>
     </main>
