@@ -286,6 +286,7 @@ button { font: inherit; }
 .level-challenge-copy { min-height: 29px; margin: 0; color: #b4c5b6; font-size: 8px; line-height: 1.5; }
 .level-challenge-timer { margin-top: 9px; color: #b4c5b6; font-size: 8px; }
 .level-challenge-timer strong { color: #f0df9e; font-size: 13px; font-variant-numeric: tabular-nums; }
+.level-challenge.is-warning .level-challenge-timer strong { color: #f0a06f; }
 .level-challenge-progress { height: 4px; margin-top: 7px; overflow: hidden; border-radius: 5px; background: rgba(230, 238, 210, 0.12); }
 .level-challenge-progress span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #74c9b8, #c3d66a); transition: width 180ms ease; }
 .level-challenge.is-complete .level-challenge-heading > span { color: #c3d66a; }
@@ -298,6 +299,8 @@ button { font: inherit; }
 .score-row { display: flex; align-items: center; gap: 9px; margin-top: 17px; }
 .score-icon { color: var(--lime); font-size: 18px; }
 .score-label { flex: 1; color: #c2cbbd; font-size: 10px; }
+.game-timer { display: flex; justify-content: space-between; margin: 9px 0 0; color: #9bab9d; font-size: 9px; }
+.game-timer strong { color: #f0df9e; font-variant-numeric: tabular-nums; }
 .score-row strong { font-family: "Manrope", sans-serif; font-size: 18px; }
 .settlement-status { display: flex; align-items: center; gap: 7px; margin-top: 12px; color: #9bab9d; font-size: 9px; }
 .status-sparkle { color: var(--lime); font-size: 15px; }

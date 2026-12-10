@@ -1,6 +1,6 @@
 # Mini Civilization
 
-Phase 14 of the G1123 Geode Pantograph browser game.
+Phase 15 of the G1123 Geode Pantograph browser game.
 
 ## Run locally
 
@@ -19,14 +19,20 @@ decorations, and increasingly challenging barriers and moving hazards. Hidden
 crystals reveal as the explorer approaches; gold-halo crystals award extra
 points. Move with the arrow keys or WASD and collect crystals nearby.
 
-Each level has a timed crystal objective and bonus. If time expires, the level
-remains playable and can still be completed normally. Replaying a level starts
-a fresh timed run.
+Each level has a timed crystal objective and bonus. The level timer starts with
+gameplay, can be paused and resumed, and saves its elapsed time. The bonus
+countdown warns when time is low; if it expires, the level remains playable and
+can still be completed normally. The Time Bonus power-up extends active
+countdowns. Replaying a level starts a fresh timed run.
 
 Completing a level saves its completion and highest score, unlocks the next
 level, and offers Next Level and Replay Level actions. Crystal inventory,
 civilization score, resources, player position, level runs, level unlocks,
 completed levels, and high scores are saved in browser storage.
+Ruby, Sapphire, Emerald, Amethyst, and Diamond base scores are 10, 15, 20, 25,
+and 50 points respectively; rarity, timed objectives, missions, and achievements
+can add bonuses. The completion summary includes score, crystals, crystal
+points, time, bonus points, and newly unlocked achievements.
 
 Replaying a level starts a fresh level run without clearing the overall score
 or inventory. Timed crystal challenges and sound settings remain available.
@@ -58,10 +64,12 @@ stamps, and gameplay points. Their progress resets at local midnight and is
 saved for the current day. Mission rewards are added to the existing score,
 without counting reward points toward the daily points goal.
 
-Seven permanent achievements award one-time score bonuses. Existing crystal,
-score, and level progress is used to qualify on returning saves. Puzzle replays
-count toward the ten-clear Geode Master badge; one-time puzzle rewards remain
-unchanged. Achievement and mission progress share the existing browser save.
+Twelve permanent achievements award one-time score bonuses, including Crystal
+Collector, Ruby Hunter, Diamond Master, Level Explorer, Speed Champion, and
+Power-Up Expert. Existing crystal, score, and level progress is used to qualify
+on returning saves. Puzzle replays count toward the ten-clear Geode Master
+badge; one-time puzzle rewards remain unchanged. Achievement and mission
+progress share the existing browser save.
 
 ## Player profile and statistics
 
@@ -83,6 +91,6 @@ or crystal inventory.
 
 ## Project files
 
-- `index.html` contains the game interface, audio settings, power-up inventory, player dashboard, level selection, missions, achievements, geode studio, and canvases.
+- `index.html` contains the game interface, audio settings, power-up inventory, level and performance dashboards, level summary, missions, achievements, geode studio, and canvases.
 - `styles.css` contains the responsive layout, profile cards, power-up controls, charts, level cards, drawing tools, badges, and visual styling.
-- `game.js` handles gameplay, power-ups, profile and statistics, level and puzzle progression, missions, achievements, drawing, saving, challenges, and procedural audio.
+- `game.js` handles gameplay, timers, scoring, power-ups, profile and statistics, level and puzzle progression, missions, achievements, drawing, saving, challenges, and procedural audio.

@@ -3,6 +3,7 @@
 
   const canvas = document.querySelector("#game-canvas");
   const startButton = document.querySelector("#start-button");
+  const pauseButton = document.querySelector("#pause-button");
   const restartButton = document.querySelector("#restart-button");
   const settlementStatus = document.querySelector("#settlement-status span:last-child");
   const worldStatus = document.querySelector("#world-status");
@@ -12,6 +13,7 @@
   const worldCaptionTitle = document.querySelector("#world-caption-title");
   const levelList = document.querySelector("#level-list");
   const scoreValue = document.querySelector("#score-value");
+  const levelRunTimer = document.querySelector("#level-run-timer");
   const currentLevelLabel = document.querySelector(".live-indicator");
   const levelProgress = document.querySelector("#level-progress");
   const levelProgressFill = document.querySelector("#level-progress-fill");
@@ -58,6 +60,10 @@
   const levelResultMessage = document.querySelector("#level-result-message");
   const levelFinalScore = document.querySelector("#level-final-score");
   const levelCollectedCount = document.querySelector("#level-collected-count");
+  const levelCrystalPoints = document.querySelector("#level-crystal-points");
+  const levelTimeTaken = document.querySelector("#level-time-taken");
+  const levelBonusPoints = document.querySelector("#level-bonus-points");
+  const levelAchievementsUnlocked = document.querySelector("#level-achievements-unlocked");
   const nextLevelButton = document.querySelector("#next-level-button");
   const replayLevelButton = document.querySelector("#replay-level-button");
   const drawingCanvas = document.querySelector("#drawing-canvas");
@@ -124,6 +130,7 @@
     levelsCompleted: document.querySelector("#stat-levels-completed"),
     totalCrystals: document.querySelector("#stat-total-crystals"),
     totalPoints: document.querySelector("#stat-total-points"),
+    challengesCompleted: document.querySelector("#stat-challenges-completed"),
     puzzlesCompleted: document.querySelector("#stat-puzzles-completed"),
     drawingsCreated: document.querySelector("#stat-drawings-created"),
     missionsCompleted: document.querySelector("#stat-missions-completed"),
@@ -275,6 +282,7 @@
     return {
       inventory: Object.fromEntries(powerUpDefinitions.map((powerUp) => [powerUp.id, 0])),
       collectedPickupIds: [],
+      usedIds: [],
       active: {}
     };
   }
@@ -304,6 +312,11 @@
       : [];
     if (!Array.isArray(progress && progress.collectedPickupIds)) needsSave = true;
 
+    const usedIds = Array.isArray(progress && progress.usedIds)
+      ? Array.from(new Set(progress.usedIds.filter((id) => powerUpDefinitionsById.has(id))))
+      : [];
+    if (!Array.isArray(progress && progress.usedIds)) needsSave = true;
+
     const savedActive = progress && progress.active && typeof progress.active === "object"
       ? progress.active
       : {};
@@ -318,7 +331,7 @@
     });
     if (!progress || !progress.active || typeof progress.active !== "object") needsSave = true;
 
-    return { ...defaults, inventory, collectedPickupIds, active, needsSave };
+    return { ...defaults, inventory, collectedPickupIds, usedIds, active, needsSave };
   }
 
   function defaultLevelChallengeState(levelNumber, status = "ready") {
@@ -490,10 +503,15 @@
   const achievementDefinitions = [
     { id: "first-crystal", title: "First Crystal", description: "Collect your first crystal.", icon: "✧", reward: 50 },
     { id: "crystal-hunter", title: "Crystal Hunter", description: "Collect all 25 crystals.", icon: "◆", reward: 150 },
+    { id: "crystal-collector", title: "Crystal Collector", description: "Collect 10 crystals.", icon: "✦", reward: 100 },
+    { id: "ruby-hunter", title: "Ruby Hunter", description: "Collect 10 Ruby crystals.", icon: "♥", reward: 125 },
+    { id: "diamond-master", title: "Diamond Master", description: "Collect 5 Diamond crystals.", icon: "◇", reward: 175 },
     { id: "geode-master", title: "Geode Master", description: "Complete 10 puzzle attempts. Replays count.", icon: "◈", reward: 200 },
     { id: "pattern-artist", title: "Pattern Artist", description: "Create 10 drawings or pattern stamps.", icon: "✿", reward: 150 },
     { id: "score-champion", title: "Score Champion", description: "Earn 500 total game points.", icon: "★", reward: 250 },
-    { id: "level-explorer", title: "Level Explorer", description: "Unlock 5 levels.", icon: "⬡", reward: 150 },
+    { id: "level-explorer", title: "Level Explorer", description: "Complete 5 levels.", icon: "⬡", reward: 150 },
+    { id: "speed-champion", title: "Speed Champion", description: "Complete a level before its timer expires.", icon: "⚡", reward: 150 },
+    { id: "power-up-expert", title: "Power-Up Expert", description: "Activate all five types of power-ups.", icon: "✧", reward: 150 },
     { id: "mission-master", title: "Mission Master", description: "Complete 10 daily missions.", icon: "✓", reward: 200 }
   ];
   const profileAvatars = [
@@ -509,16 +527,16 @@
   const challengeStatuses = ["ready", "active", "success", "expired", "complete"];
   const crystalTypes = [
     { id: "ruby", name: "Ruby Crystal", description: "A vivid red gem from warm, iron-rich stone.", rarity: "Uncommon", points: 10, bonus: 2, color: "#ec5366" },
-    { id: "sapphire", name: "Sapphire Crystal", description: "A deep blue crystal formed in cool geode pockets.", rarity: "Rare", points: 12, bonus: 5, color: "#5b9cff" },
-    { id: "emerald", name: "Emerald Crystal", description: "A bright green shard carrying the valley's natural energy.", rarity: "Uncommon", points: 10, bonus: 2, color: "#55d48b" },
-    { id: "amethyst", name: "Amethyst Crystal", description: "A violet crystal prized for its clear faceted glow.", rarity: "Rare", points: 15, bonus: 5, color: "#b78cff" },
-    { id: "diamond", name: "Diamond Crystal", description: "A brilliant, exceptionally rare crystal from the deepest seam.", rarity: "Legendary", points: 25, bonus: 15, color: "#d8f6ff" },
+    { id: "sapphire", name: "Sapphire Crystal", description: "A deep blue crystal formed in cool geode pockets.", rarity: "Rare", points: 15, bonus: 5, color: "#5b9cff" },
+    { id: "emerald", name: "Emerald Crystal", description: "A bright green shard carrying the valley's natural energy.", rarity: "Uncommon", points: 20, bonus: 2, color: "#55d48b" },
+    { id: "amethyst", name: "Amethyst Crystal", description: "A violet crystal prized for its clear faceted glow.", rarity: "Rare", points: 25, bonus: 5, color: "#b78cff" },
+    { id: "diamond", name: "Diamond Crystal", description: "A brilliant, exceptionally rare crystal from the deepest seam.", rarity: "Legendary", points: 50, bonus: 15, color: "#d8f6ff" },
     { id: "opal", name: "Cave Opal", description: "An iridescent stone hidden among deep cave crystals.", rarity: "Rare", points: 18, bonus: 8, color: "#d69bff" },
     { id: "obsidian", name: "Obsidian Shard", description: "A dark volcanic crystal recovered from the mine.", rarity: "Uncommon", points: 14, bonus: 5, color: "#7783a8" },
     { id: "frost", name: "Frost Crystal", description: "A clear ice-born crystal from the frozen peaks.", rarity: "Rare", points: 20, bonus: 10, color: "#a9f3ff" },
     { id: "starbloom", name: "Starbloom Crystal", description: "A luminous forest gem that glows beneath the canopy.", rarity: "Rare", points: 18, bonus: 8, color: "#a9f58c" },
     { id: "crown-diamond", name: "Crown Diamond", description: "A royal diamond guarded in the heart of the kingdom.", rarity: "Legendary", points: 30, bonus: 20, color: "#fff0a8" },
-    { id: "legacy-amethyst", name: "Amethyst", description: "A purple crystal discovered in the original geode valley.", rarity: "Rare", points: 10, bonus: 0, color: "#b78cff" },
+    { id: "legacy-amethyst", name: "Amethyst", description: "A purple crystal discovered in the original geode valley.", rarity: "Rare", points: 25, bonus: 0, color: "#b78cff" },
     { id: "legacy-rose-quartz", name: "Rose Quartz", description: "A soft pink mineral from the valley floor.", rarity: "Common", points: 10, bonus: 0, color: "#f08cbd" },
     { id: "legacy-citrine", name: "Citrine", description: "A golden stone warmed by the valley sun.", rarity: "Common", points: 10, bonus: 0, color: "#f4ce69" },
     { id: "legacy-aquamarine", name: "Aquamarine", description: "A cool blue-green crystal from a hidden spring.", rarity: "Uncommon", points: 10, bonus: 0, color: "#67d6d1" },
@@ -585,6 +603,23 @@
     createCrystal("kingdom-diamond", "diamond", 590, 470, 27, 3.8, { name: "Royal Diamond", hidden: true, requiredLevel: 11, specialBonus: 100 })
   ];
   const crystalDefinitionsById = new Map(crystalDefinitions.map((crystal) => [crystal.id, crystal]));
+  const scoredCrystalTypes = ["ruby", "sapphire", "emerald", "amethyst", "diamond"];
+  function crystalScoreCategory(typeId) {
+    const normalizedId = typeId.replace(/^legacy-/, "");
+    if (normalizedId.includes("diamond")) return "diamond";
+    return scoredCrystalTypes.includes(normalizedId) ? normalizedId : "";
+  }
+
+  function countCrystalTypes(crystalIds) {
+    const counts = Object.fromEntries(scoredCrystalTypes.map((type) => [type, 0]));
+    crystalIds.forEach((id) => {
+      const crystal = crystalDefinitionsById.get(id);
+      const category = crystal ? crystalScoreCategory(crystal.typeId) : "";
+      if (category) counts[category] += 1;
+    });
+    return counts;
+  }
+
   const crystalLayoutIndexes = new Map(
     crystalDefinitions.map((crystal, index) => [crystal.id, index])
   );
@@ -635,12 +670,17 @@
       highScores: { ...savedProgress.levelProgress.highScores },
       runs: new Map(Object.entries(savedProgress.levelProgress.runs).map(([number, run]) => [
         Number(number),
-        { ...run, collectedCrystalIds: new Set(run.collectedCrystalIds) }
+        {
+          ...run,
+          collectedCrystalIds: new Set(run.collectedCrystalIds),
+          achievementUnlockIds: new Set(run.achievementUnlockIds || [])
+        }
       ]))
     },
     powerUps: {
       inventory: { ...savedProgress.powerUpProgress.inventory },
       collectedPickupIds: new Set(savedProgress.powerUpProgress.collectedPickupIds),
+      usedIds: new Set(savedProgress.powerUpProgress.usedIds),
       activeUntil: new Map(Object.entries(savedProgress.powerUpProgress.active)),
       lastRenderedSeconds: new Map()
     },
@@ -668,6 +708,7 @@
       totalCrystalFinds: savedProgress.gameStatistics.totalCrystalFinds,
       totalPlayingMs: savedProgress.gameStatistics.totalPlayingMs,
       highestScore: savedProgress.gameStatistics.highestScore,
+      crystalTypeCounts: { ...savedProgress.gameStatistics.crystalTypeCounts },
       scoreHistory: savedProgress.gameStatistics.scoreHistory.map((entry) => ({ ...entry })),
       crystalCollectionRecords: savedProgress.gameStatistics.crystalCollectionRecords.map((entry) => ({ ...entry }))
     },
@@ -710,6 +751,13 @@
   state.levelRun = state.levelProgress.runs.get(state.currentLevel) || {
     runNumber: 0,
     collectedCrystalIds: new Set(),
+    elapsedMs: 0,
+    startedAt: 0,
+    pausedAt: 0,
+    bonusPoints: 0,
+    crystalPoints: 0,
+    achievementUnlockIds: new Set(),
+    warningPlayed: false,
     status: "ready",
     startScore: state.score,
     finalScore: 0,
@@ -719,12 +767,14 @@
   if (savedProgress.challenge.status === "active" && state.levelRun.status === "ready") {
     state.levelRun.status = "active";
     state.levelRun.startScore = state.score;
+    state.levelRun.startedAt = Date.now();
+    state.levelRun.pausedAt = 0;
     state.levelRun.advancedChallenge = defaultLevelChallengeState(
       state.currentLevel,
       "expired"
     );
   }
-  state.started = state.levelRun.status === "active";
+  state.started = state.levelRun.status === "active" && !state.levelRun.pausedAt;
   let audioContext = null;
   let masterGain = null;
   let musicGain = null;
@@ -736,11 +786,15 @@
   let ambienceEnvelope = null;
   let effectQueueUntil = 0;
   let lastFootstepAt = 0;
+  let lastRunTimerUpdateAt = 0;
   let levelChallengeTimerId = 0;
   let audioUnavailable = false;
   let activePlayStartedAt = document.visibilityState === "visible" ? Date.now() : 0;
   let warningPlayed = savedProgress.challenge.status === "active" &&
-    Math.ceil((savedProgress.challenge.deadline - Date.now()) / 1000) <= 30;
+    Math.ceil((
+      savedProgress.challenge.deadline -
+      (savedProgress.challenge.pausedAt || Date.now())
+    ) / 1000) <= 30;
   const trees = [
     [86, 112, 1.05], [166, 209, 0.8], [244, 110, 0.75], [348, 170, 0.82],
     [845, 111, 1.03], [918, 224, 0.86], [778, 206, 0.75], [911, 431, 1.02],
@@ -817,6 +871,13 @@
         status: "complete",
         startScore: score,
         finalScore: 0,
+        elapsedMs: 0,
+        startedAt: 0,
+        pausedAt: 0,
+        bonusPoints: 0,
+        crystalPoints: 0,
+        achievementUnlockIds: [],
+        warningPlayed: false,
         advancedChallenge: defaultLevelChallengeState(number)
       };
     });
@@ -827,6 +888,13 @@
       status: levelOneComplete ? "complete" : "ready",
       startScore: score,
       finalScore: levelOneComplete ? score : 0,
+      elapsedMs: 0,
+      startedAt: 0,
+      pausedAt: 0,
+      bonusPoints: 0,
+      crystalPoints: 0,
+      achievementUnlockIds: [],
+      warningPlayed: false,
       advancedChallenge: defaultLevelChallengeState(
         1,
         "ready"
@@ -887,7 +955,17 @@
       Number.isSafeInteger(run.startScore) &&
       run.startScore >= 0 &&
       Number.isSafeInteger(run.finalScore) &&
-      run.finalScore >= 0
+      run.finalScore >= 0 &&
+      (run.elapsedMs === undefined || (Number.isSafeInteger(run.elapsedMs) && run.elapsedMs >= 0)) &&
+      (run.startedAt === undefined || (Number.isSafeInteger(run.startedAt) && run.startedAt >= 0)) &&
+      (run.pausedAt === undefined || (Number.isSafeInteger(run.pausedAt) && run.pausedAt >= 0)) &&
+      (run.bonusPoints === undefined || (Number.isSafeInteger(run.bonusPoints) && run.bonusPoints >= 0)) &&
+      (run.crystalPoints === undefined || (Number.isSafeInteger(run.crystalPoints) && run.crystalPoints >= 0)) &&
+      (run.achievementUnlockIds === undefined ||
+        (Array.isArray(run.achievementUnlockIds) &&
+          run.achievementUnlockIds.every((id) =>
+            achievementDefinitions.some((achievement) => achievement.id === id)
+          )))
     );
 
     return validCompleted && validScores && validRuns;
@@ -911,6 +989,11 @@
     const runs = {};
     Object.entries(progress.runs).forEach(([number, run]) => {
       const levelNumber = Number(number);
+      const pausedAt = run.status === "active" &&
+        Number.isSafeInteger(run.pausedAt) &&
+        run.pausedAt > 0
+        ? run.pausedAt
+        : 0;
       const levelChallenge = run.advancedChallenge;
       const validChallenge = levelChallenge &&
         ["ready", "active", "expired", "completed"].includes(levelChallenge.status) &&
@@ -933,7 +1016,8 @@
         advancedChallenge.bonusClaimed = false;
       } else if (
         advancedChallenge.status === "active" &&
-        (run.status !== "active" || advancedChallenge.deadline <= Date.now())
+        (run.status !== "active" ||
+          (!pausedAt && advancedChallenge.deadline <= Date.now()))
       ) {
         advancedChallenge.status = "expired";
         advancedChallenge.deadline = 0;
@@ -945,6 +1029,23 @@
         status: run.status,
         startScore: run.startScore,
         finalScore: run.finalScore,
+        elapsedMs: Number.isSafeInteger(run.elapsedMs) && run.elapsedMs >= 0
+          ? run.elapsedMs
+          : 0,
+        startedAt: run.status === "active" && !pausedAt
+          ? (Number.isSafeInteger(run.startedAt) && run.startedAt > 0 ? run.startedAt : Date.now())
+          : 0,
+        pausedAt,
+        bonusPoints: Number.isSafeInteger(run.bonusPoints) && run.bonusPoints >= 0
+          ? run.bonusPoints
+          : 0,
+        crystalPoints: Number.isSafeInteger(run.crystalPoints) && run.crystalPoints >= 0
+          ? run.crystalPoints
+          : 0,
+        achievementUnlockIds: Array.isArray(run.achievementUnlockIds)
+          ? Array.from(new Set(run.achievementUnlockIds))
+          : [],
+        warningPlayed: run.warningPlayed === true,
         advancedChallenge
       };
     });
@@ -957,6 +1058,13 @@
           status: "complete",
           startScore: saved.score,
           finalScore: 0,
+          elapsedMs: 0,
+          startedAt: 0,
+          pausedAt: 0,
+          bonusPoints: 0,
+          crystalPoints: 0,
+          achievementUnlockIds: [],
+          warningPlayed: false,
           advancedChallenge: defaultLevelChallengeState(number)
         };
       }
@@ -1124,6 +1232,7 @@
       totalCrystalFinds: Math.max(collectedCrystalIds.length, collectedInRuns),
       totalPlayingMs: 0,
       highestScore: saved.score,
+      crystalTypeCounts: countCrystalTypes(collectedCrystalIds),
       scoreHistory: [{ date: localDateKey(), score: saved.score }],
       crystalCollectionRecords: collectedCrystalIds.slice(-20).map((id) => ({ id, date: "" }))
     };
@@ -1146,6 +1255,13 @@
         typeof entry.date === "string" &&
         (entry.date === "" || /^\d{4}-\d{2}-\d{2}$/.test(entry.date))
       );
+    const validCrystalTypeCounts = progress.crystalTypeCounts === undefined ||
+      (progress.crystalTypeCounts &&
+        typeof progress.crystalTypeCounts === "object" &&
+        scoredCrystalTypes.every((type) =>
+          Number.isSafeInteger(progress.crystalTypeCounts[type]) &&
+          progress.crystalTypeCounts[type] >= 0
+        ));
     const valid =
       typeof progress === "object" &&
       Number.isSafeInteger(progress.gamesPlayed) &&
@@ -1157,11 +1273,24 @@
       Number.isSafeInteger(progress.highestScore) &&
       progress.highestScore >= 0 &&
       validScoreHistory &&
-      validCrystalRecords;
+      validCrystalRecords &&
+      validCrystalTypeCounts;
     if (!valid) {
       console.warn("Ignoring invalid player statistics.");
       return defaultGameStatistics(saved, levelProgress, collectedCrystalIds);
     }
+
+    const crystalTypeCounts = countCrystalTypes(collectedCrystalIds);
+    const recordedTypeCounts = countCrystalTypes(
+      progress.crystalCollectionRecords.map((record) => record.id)
+    );
+    scoredCrystalTypes.forEach((type) => {
+      crystalTypeCounts[type] = Math.max(
+        crystalTypeCounts[type],
+        recordedTypeCounts[type],
+        progress.crystalTypeCounts ? progress.crystalTypeCounts[type] : 0
+      );
+    });
 
     return {
       gamesPlayed: Math.max(progress.gamesPlayed, countSavedRuns(levelProgress)),
@@ -1175,6 +1304,7 @@
       ),
       totalPlayingMs: progress.totalPlayingMs,
       highestScore: Math.max(progress.highestScore, saved.score),
+      crystalTypeCounts,
       scoreHistory: progress.scoreHistory,
       crystalCollectionRecords: progress.crystalCollectionRecords.slice(-20)
     };
@@ -1205,6 +1335,7 @@
         currentIndex: 0,
         status: "ready",
         deadline: 0,
+        pausedAt: 0,
         completedChallengeIds: [],
         lastResultScore: 0
       }
@@ -1257,6 +1388,8 @@
         challengeStatuses.includes(saved.challenge.status) &&
         Number.isFinite(saved.challenge.deadline) &&
         saved.challenge.deadline >= 0 &&
+        (saved.challenge.pausedAt === undefined ||
+          (Number.isSafeInteger(saved.challenge.pausedAt) && saved.challenge.pausedAt >= 0)) &&
         Array.isArray(saved.challenge.completedChallengeIds) &&
         saved.challenge.completedChallengeIds.every((id) =>
           Number.isInteger(id) && id >= 1 && id <= challenges.length
@@ -1306,10 +1439,13 @@
       currentIndex: savedChallenge.currentIndex,
       status: savedChallenge.status,
       deadline: savedChallenge.deadline,
+      pausedAt: Number.isSafeInteger(savedChallenge.pausedAt) && savedChallenge.pausedAt > 0
+        ? savedChallenge.pausedAt
+        : 0,
       completedChallengeIds: Array.from(new Set(savedChallenge.completedChallengeIds)),
       lastResultScore: savedChallenge.lastResultScore
     };
-    if (challenge.status === "active" && challenge.deadline <= Date.now()) {
+    if (challenge.status === "active" && !challenge.pausedAt && challenge.deadline <= Date.now()) {
       challenge.status = "expired";
       challenge.deadline = 0;
       challenge.lastResultScore = 0;
@@ -1370,6 +1506,13 @@
             status: run.status,
             startScore: run.startScore,
             finalScore: run.finalScore,
+            elapsedMs: run.elapsedMs,
+            startedAt: run.startedAt,
+            pausedAt: run.pausedAt,
+            bonusPoints: run.bonusPoints,
+            crystalPoints: run.crystalPoints,
+            achievementUnlockIds: Array.from(run.achievementUnlockIds),
+            warningPlayed: run.warningPlayed,
             advancedChallenge: { ...run.advancedChallenge }
           }
         ]))
@@ -1377,6 +1520,7 @@
       powerUpProgress: {
         inventory: { ...state.powerUps.inventory },
         collectedPickupIds: Array.from(state.powerUps.collectedPickupIds),
+        usedIds: Array.from(state.powerUps.usedIds),
         active: Object.fromEntries(state.powerUps.activeUntil)
       },
       puzzleProgress: {
@@ -1402,6 +1546,7 @@
         totalCrystalFinds: state.gameStatistics.totalCrystalFinds,
         totalPlayingMs: state.gameStatistics.totalPlayingMs,
         highestScore: state.gameStatistics.highestScore,
+        crystalTypeCounts: { ...state.gameStatistics.crystalTypeCounts },
         scoreHistory: state.gameStatistics.scoreHistory,
         crystalCollectionRecords: state.gameStatistics.crystalCollectionRecords
       },
@@ -1409,6 +1554,7 @@
         currentIndex: state.challenge.currentIndex,
         status: state.challenge.status,
         deadline: state.challenge.deadline,
+        pausedAt: state.challenge.pausedAt,
         completedChallengeIds: Array.from(state.challenge.completedChallengeIds),
         lastResultScore: state.challenge.lastResultScore
       }
@@ -1674,19 +1820,30 @@
 
     const completedLevels = state.levelProgress.completedLevelIds.size;
     const bestLevel = Array.from(state.levelProgress.completedLevelIds).reduce(
-      (highest, number) => Math.max(highest, number),
+      (best, number) => state.levelProgress.highScores[number] >
+        (best ? state.levelProgress.highScores[best] : -1)
+        ? number
+        : best,
       0
     );
     statisticElements.gamesPlayed.textContent = String(state.gameStatistics.gamesPlayed);
     statisticElements.levelsCompleted.textContent = `${completedLevels} / ${levels.length}`;
     statisticElements.totalCrystals.textContent = String(state.gameStatistics.totalCrystalFinds);
     statisticElements.totalPoints.textContent = String(state.score);
+    const completedLevelChallenges = Array.from(state.levelProgress.runs.values()).filter(
+      (run) => run.advancedChallenge.status === "completed"
+    ).length;
+    statisticElements.challengesCompleted.textContent = String(
+      state.challenge.completedChallengeIds.size + completedLevelChallenges
+    );
     statisticElements.puzzlesCompleted.textContent = String(state.achievementProgress.puzzlesCompleted);
     statisticElements.drawingsCreated.textContent = String(state.achievementProgress.drawingsCreated);
     statisticElements.missionsCompleted.textContent = String(state.achievementProgress.missionsCompleted);
     statisticElements.achievementsUnlocked.textContent = `${state.achievementProgress.unlockedIds.size} / ${achievementDefinitions.length}`;
     statisticElements.highestScore.textContent = String(state.gameStatistics.highestScore);
-    statisticElements.bestLevel.textContent = bestLevel ? `Level ${bestLevel}` : "None";
+    statisticElements.bestLevel.textContent = bestLevel
+      ? `Level ${bestLevel} · ${state.levelProgress.highScores[bestLevel]} pts`
+      : "None";
     statisticElements.playingTime.textContent = formatPlayingTime(currentPlayingTime());
 
     updateProgressChart(progressChartElements.crystals, state.collectedCrystalIds.size, crystalDefinitions.length);
@@ -1758,6 +1915,9 @@
       state.dailyMissionProgress.completedMissionIds.add(mission.id);
       state.achievementProgress.missionsCompleted += 1;
       state.score += mission.reward;
+      if (state.started && state.levelRun.status === "active") {
+        state.levelRun.bonusPoints += mission.reward;
+      }
       completedMission = true;
       missionNotification.textContent = `${mission.title} complete! +${mission.reward} bonus points.`;
       showRewardToast("Daily mission complete!", `${mission.title} · +${mission.reward} points`, "mission");
@@ -1779,10 +1939,15 @@
         const eligible = {
           "first-crystal": state.collectedCrystalIds.size >= 1,
           "crystal-hunter": state.collectedCrystalIds.size >= 25,
+          "crystal-collector": state.gameStatistics.totalCrystalFinds >= 10,
+          "ruby-hunter": state.gameStatistics.crystalTypeCounts.ruby >= 10,
+          "diamond-master": state.gameStatistics.crystalTypeCounts.diamond >= 5,
           "geode-master": state.achievementProgress.puzzlesCompleted >= 10,
           "pattern-artist": state.achievementProgress.drawingsCreated >= 10,
           "score-champion": state.score >= 500,
-          "level-explorer": state.levelProgress.unlockedLevel >= 5,
+          "level-explorer": state.levelProgress.completedLevelIds.size >= 5,
+          "speed-champion": state.levelRun.advancedChallenge.status === "completed",
+          "power-up-expert": state.powerUps.usedIds.size === powerUpDefinitions.length,
           "mission-master": state.achievementProgress.missionsCompleted >= 10
         }[achievement.id];
         if (!eligible) return;
@@ -1790,6 +1955,10 @@
         state.achievementProgress.unlockedIds.add(achievement.id);
         state.achievementProgress.earnedBonusPoints += achievement.reward;
         state.score += achievement.reward;
+        if (state.levelRun.status === "active") {
+          state.levelRun.achievementUnlockIds.add(achievement.id);
+          state.levelRun.bonusPoints += achievement.reward;
+        }
         unlockedAny = true;
         unlockedInPass = true;
         showRewardToast(
@@ -1805,10 +1974,13 @@
     return unlockedAny;
   }
 
-  function awardGameplayPoints(amount) {
+  function awardGameplayPoints(amount, isBonus = false) {
     if (!Number.isSafeInteger(amount) || amount <= 0) return 0;
     const awardedAmount = hasActivePowerUp("double-score") ? amount * 2 : amount;
     state.score += awardedAmount;
+    if (isBonus && state.started && state.levelRun.status === "active") {
+      state.levelRun.bonusPoints += awardedAmount;
+    }
     advanceDailyMission("points", awardedAmount);
     unlockEligibleAchievements();
     return awardedAmount;
@@ -1891,15 +2063,14 @@
     if (id === "time-bonus" && !hasActiveGameTimer()) return;
 
     state.powerUps.inventory[id] -= 1;
+    state.powerUps.usedIds.add(id);
     if (id === "time-bonus") {
       const extraTime = definition.timeBonusSeconds * 1000;
       const activeTimers = [];
       if (state.levelRun.advancedChallenge.status === "active") {
         activeTimers.push(state.levelRun.advancedChallenge);
       }
-      if (state.challenge.status === "active") {
-        activeTimers.push(state.challenge);
-      }
+      if (state.challenge.status === "active") activeTimers.push(state.challenge);
       activeTimers.forEach((timer) => {
         timer.deadline += extraTime;
         timer.remainingSeconds = Math.ceil((timer.deadline - now) / 1000);
@@ -1916,6 +2087,7 @@
     }
 
     playSound("power-up-activate", definition);
+    unlockEligibleAchievements();
     renderPowerUps(now);
     saveProgress();
   }
@@ -1950,32 +2122,40 @@
     const challenge = level.advancedChallenge;
     const progress = Math.min(run.collectedCrystalIds.size, level.target);
     const challengeState = run.advancedChallenge;
+    const timerNow = run.pausedAt || Date.now();
     const remaining = challengeState.status === "active"
-      ? Math.max(0, Math.ceil((challengeState.deadline - Date.now()) / 1000))
+      ? Math.max(0, Math.ceil((challengeState.deadline - timerNow) / 1000))
       : challengeState.status === "ready"
         ? challenge.seconds
         : challengeState.remainingSeconds;
+    const isWarning = challengeState.status === "active" && remaining <= 30;
     const obstacleCount = Object.values(levelObstacleLayouts[state.currentLevel - 1])
       .reduce((total, items) => total + items.length, 0);
 
     levelChallengeName.textContent = challenge.name;
-    levelChallengeStatus.textContent = {
-      ready: "READY",
-      active: "IN PROGRESS",
-      expired: "TIME UP",
-      completed: "COMPLETE"
-    }[challengeState.status];
-    levelChallengeCopy.textContent = challengeState.status === "completed"
+    levelChallengeStatus.textContent = run.pausedAt && challengeState.status === "active"
+      ? "PAUSED"
+      : ({
+        ready: "READY",
+        active: "IN PROGRESS",
+        expired: "TIME UP",
+        completed: "COMPLETE"
+      }[challengeState.status]);
+    levelChallengeCopy.textContent = run.pausedAt && challengeState.status === "active"
+      ? "Level paused. Resume to continue the timer and timed challenge."
+      : challengeState.status === "completed"
       ? `Timed goal cleared. +${challenge.reward} bonus points added to your score.`
       : challengeState.status === "expired"
         ? "Bonus time expired. Keep collecting to finish the level, or replay for another timed run."
         : `Collect ${level.target} crystals in ${formatTime(challenge.seconds)} for +${challenge.reward} points. Navigate ${obstacleCount} obstacles.`;
     levelChallengeTimer.textContent = formatTime(remaining);
+    levelRunTimer.textContent = formatTime(Math.floor(getLevelRunElapsedMs(run) / 1000));
     levelChallengeProgress.setAttribute("aria-valuemax", String(level.target));
     levelChallengeProgress.setAttribute("aria-valuenow", String(progress));
     levelChallengeProgressFill.style.width = `${(progress / level.target) * 100}%`;
     levelChallengePanel.classList.toggle("is-complete", challengeState.status === "completed");
     levelChallengePanel.classList.toggle("is-expired", challengeState.status === "expired");
+    levelChallengePanel.classList.toggle("is-warning", isWarning);
   }
 
   function renderLevelResult() {
@@ -1988,6 +2168,15 @@
     levelResultMessage.textContent = `${level.title} complete!`;
     levelFinalScore.textContent = String(run.finalScore);
     levelCollectedCount.textContent = String(run.collectedCrystalIds.size);
+    levelCrystalPoints.textContent = String(run.crystalPoints);
+    levelTimeTaken.textContent = formatTime(Math.floor(run.elapsedMs / 1000));
+    levelBonusPoints.textContent = String(run.bonusPoints);
+    const unlockedAchievements = Array.from(run.achievementUnlockIds, (id) =>
+      achievementDefinitions.find((achievement) => achievement.id === id)
+    ).filter(Boolean);
+    levelAchievementsUnlocked.textContent = unlockedAchievements.length
+      ? unlockedAchievements.map((achievement) => achievement.title).join(", ")
+      : "None";
     const hasNextLevel = state.currentLevel < levels.length &&
       state.levelProgress.unlockedLevel > state.currentLevel;
     nextLevelButton.hidden = !hasNextLevel;
@@ -2028,11 +2217,13 @@
       separator,
       document.createTextNode(` ${String(levels.length).padStart(2, "0")}`)
     );
-    startButton.disabled = state.levelRun.status === "complete" ||
-      (state.levelRun.status === "active" && state.started);
-    startButton.innerHTML = state.levelRun.status === "active"
-      ? `<span aria-hidden="true">▶</span> ${state.started ? "Level in Progress" : "Resume Level"}`
+    startButton.hidden = state.levelRun.status === "active";
+    startButton.disabled = state.levelRun.status === "complete";
+    startButton.innerHTML = state.levelRun.status === "complete"
+      ? '<span aria-hidden="true">✓</span> Level Complete'
       : '<span aria-hidden="true">▶</span> Start Level';
+    pauseButton.hidden = state.levelRun.status !== "active";
+    pauseButton.textContent = state.started ? "Pause Level" : "Resume Level";
     levelResult.hidden = state.levelRun.status !== "complete";
     renderLevelResult();
   }
@@ -2714,9 +2905,17 @@
     return `${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
   }
 
+  function getLevelRunElapsedMs(run, now = Date.now()) {
+    return run.elapsedMs + (
+      run.startedAt
+        ? Math.max(0, (run.pausedAt || now) - run.startedAt)
+        : 0
+    );
+  }
+
   function syncLevelChallengeTimer() {
     const hasActiveChallenge = Array.from(state.levelProgress.runs.values()).some(
-      (run) => run.advancedChallenge.status === "active"
+      (run) => run.advancedChallenge.status === "active" && !run.pausedAt
     );
     if (hasActiveChallenge && !levelChallengeTimerId) {
       levelChallengeTimerId = window.setInterval(updateLevelChallengeTimer, 1000);
@@ -2733,10 +2932,22 @@
     state.levelProgress.runs.forEach((run) => {
       const challenge = run.advancedChallenge;
       if (challenge.status !== "active") return;
-      challenge.remainingSeconds = Math.max(0, Math.ceil((challenge.deadline - now) / 1000));
+      const timerNow = run.pausedAt || now;
+      challenge.remainingSeconds = Math.max(0, Math.ceil((challenge.deadline - timerNow) / 1000));
+      if (
+        challenge.remainingSeconds > 0 &&
+        challenge.remainingSeconds <= 30 &&
+        !run.pausedAt &&
+        !run.warningPlayed
+      ) {
+        run.warningPlayed = true;
+        needsSave = true;
+        if (run === state.levelRun) playSound("warning");
+      }
       if (challenge.remainingSeconds === 0) {
         challenge.status = "expired";
         challenge.deadline = 0;
+        run.pausedAt = 0;
         needsSave = true;
         if (run === state.levelRun) {
           currentRunChanged = true;
@@ -2759,21 +2970,24 @@
 
     const collected = state.collectedCrystalIds.size;
     const progress = Math.min(collected, challenge.target);
+    const timerNow = state.challenge.pausedAt || Date.now();
     const remaining = state.challenge.status === "active"
-      ? Math.max(0, Math.ceil((state.challenge.deadline - Date.now()) / 1000))
+      ? Math.max(0, Math.ceil((state.challenge.deadline - timerNow) / 1000))
       : state.challenge.status === "ready"
         ? challenge.seconds
         : state.challenge.remainingSeconds;
     const isWarning = state.challenge.status === "active" && remaining <= 30;
 
     challengeTitle.textContent = `Challenge ${challenge.number} of ${challenges.length}`;
-    challengeStatus.textContent = {
+    challengeStatus.textContent = state.challenge.pausedAt
+      ? "PAUSED"
+      : ({
       ready: "READY",
       active: "IN PROGRESS",
       success: "COMPLETE",
       expired: "TIME UP",
       complete: "ALL COMPLETE"
-    }[state.challenge.status];
+      }[state.challenge.status]);
     challengeGoal.textContent = `Collect ${challenge.target} unique crystals total within ${formatTime(challenge.seconds)}.`;
     challengeTimer.textContent = formatTime(remaining);
     challengeTimer.classList.toggle("warning", isWarning);
@@ -2787,7 +3001,9 @@
     challengeTimeFill.style.width = `${(remaining / challenge.seconds) * 100}%`;
     challengePanel.classList.toggle("time-warning", isWarning);
 
-    if (state.challenge.status === "active") {
+    if (state.challenge.pausedAt) {
+      challengeMessage.textContent = "Challenge paused. Resume the level to continue the timer.";
+    } else if (state.challenge.status === "active") {
       challengeMessage.textContent = isWarning
         ? `Only ${formatTime(remaining)} left — find the remaining crystals!`
         : "Explore the valley and collect unique crystals before time runs out.";
@@ -2842,11 +3058,12 @@
     clearChallengeTimer();
     state.challenge.remainingSeconds = Math.max(
       0,
-      Math.ceil((state.challenge.deadline - Date.now()) / 1000)
+      Math.ceil((state.challenge.deadline - (state.challenge.pausedAt || Date.now())) / 1000)
     );
     state.challenge.deadline = 0;
+    state.challenge.pausedAt = 0;
     state.challenge.completedChallengeIds.add(challenge.number);
-    state.challenge.lastResultScore = awardGameplayPoints(challenge.bonus);
+    state.challenge.lastResultScore = awardGameplayPoints(challenge.bonus, true);
     state.challenge.status = challenge.number === challenges.length ? "complete" : "success";
     if (state.challenge.status === "complete") stopMusic();
     saveProgress();
@@ -2863,6 +3080,7 @@
     clearChallengeTimer();
     state.challenge.status = "expired";
     state.challenge.deadline = 0;
+    state.challenge.pausedAt = 0;
     state.challenge.remainingSeconds = 0;
     state.challenge.lastResultScore = 0;
     if (!state.started) stopMusic();
@@ -2873,7 +3091,7 @@
   }
 
   function updateChallengeTimer() {
-    if (state.challenge.status !== "active") return;
+    if (state.challenge.status !== "active" || state.challenge.pausedAt) return;
     state.challenge.remainingSeconds = Math.max(
       0,
       Math.ceil((state.challenge.deadline - Date.now()) / 1000)
@@ -2910,6 +3128,7 @@
     clearChallengeTimer();
     state.challenge.status = "active";
     state.challenge.deadline = Date.now() + challenge.seconds * 1000;
+    state.challenge.pausedAt = 0;
     state.challenge.remainingSeconds = challenge.seconds;
     state.challenge.lastResultScore = 0;
     state.started = true;
@@ -2927,6 +3146,7 @@
     state.challenge.currentIndex += 1;
     state.challenge.status = "ready";
     state.challenge.deadline = 0;
+    state.challenge.pausedAt = 0;
     state.challenge.remainingSeconds = 0;
     state.challenge.lastResultScore = 0;
     saveProgress();
@@ -2939,6 +3159,7 @@
     if (state.challenge.status !== "expired") return;
     state.challenge.status = "ready";
     state.challenge.deadline = 0;
+    state.challenge.pausedAt = 0;
     state.challenge.remainingSeconds = 0;
     state.challenge.lastResultScore = 0;
     saveProgress();
@@ -3853,6 +4074,12 @@
       : 0;
     state.lastUpdateTime = timestamp;
     updatePlayer(deltaSeconds);
+    if (state.started && timestamp - lastRunTimerUpdateAt >= 1000) {
+      lastRunTimerUpdateAt = timestamp;
+      levelRunTimer.textContent = formatTime(
+        Math.floor(getLevelRunElapsedMs(state.levelRun) / 1000)
+      );
+    }
     if (timestamp - state.lastTime > 33) {
       state.lastTime = timestamp;
       drawWorld(timestamp);
@@ -3862,12 +4089,20 @@
 
   function selectLevel(number) {
     if (!Number.isInteger(number) || number < 1 || number > state.levelProgress.unlockedLevel) return;
-    state.started = false;
+    if (state.started) pauseCurrentLevel();
+    else state.started = false;
     state.keysDown.clear();
     state.currentLevel = number;
     state.levelRun = state.levelProgress.runs.get(number) || {
       runNumber: 0,
       collectedCrystalIds: new Set(),
+      elapsedMs: 0,
+      startedAt: 0,
+      pausedAt: 0,
+      bonusPoints: 0,
+      crystalPoints: 0,
+      achievementUnlockIds: new Set(),
+      warningPlayed: false,
       status: "ready",
       startScore: state.score,
       finalScore: 0,
@@ -3888,20 +4123,47 @@
 
   function startLevelRun() {
     if (state.levelRun.status === "complete") return false;
+    const now = Date.now();
     if (state.levelRun.status !== "active") {
       state.levelRun.runNumber += 1;
       state.gameStatistics.gamesPlayed += 1;
       state.levelRun.collectedCrystalIds = new Set();
+      state.levelRun.elapsedMs = 0;
+      state.levelRun.startedAt = now;
+      state.levelRun.pausedAt = 0;
+      state.levelRun.bonusPoints = 0;
+      state.levelRun.crystalPoints = 0;
+      state.levelRun.achievementUnlockIds = new Set();
+      state.levelRun.warningPlayed = false;
       state.levelRun.startScore = state.score;
       state.levelRun.finalScore = 0;
       state.levelRun.status = "active";
       const challenge = getCurrentLevel().advancedChallenge;
       state.levelRun.advancedChallenge = {
         status: "active",
-        deadline: Date.now() + challenge.seconds * 1000,
+        deadline: now + challenge.seconds * 1000,
         remainingSeconds: challenge.seconds,
         bonusClaimed: false
       };
+    } else {
+      if (state.levelRun.pausedAt) {
+        const pausedDuration = Math.max(0, now - state.levelRun.pausedAt);
+        if (state.levelRun.advancedChallenge.status === "active") {
+          state.levelRun.advancedChallenge.deadline += pausedDuration;
+        }
+        state.powerUps.activeUntil.forEach((deadline, id) => {
+          state.powerUps.activeUntil.set(id, deadline + pausedDuration);
+        });
+        state.levelRun.pausedAt = 0;
+      }
+      if (!state.levelRun.startedAt) state.levelRun.startedAt = now;
+      if (state.challenge.status === "active" && state.challenge.pausedAt) {
+        state.challenge.deadline += Math.max(0, now - state.challenge.pausedAt);
+        state.challenge.pausedAt = 0;
+        if (!state.challenge.timerId) {
+          state.challenge.timerId = window.setInterval(updateChallengeTimer, 1000);
+        }
+      }
     }
     state.started = true;
     updateLevelChallengeTimer();
@@ -3912,10 +4174,38 @@
     return true;
   }
 
+  function pauseCurrentLevel() {
+    if (!state.started || state.levelRun.status !== "active") return;
+    const now = Date.now();
+    state.levelRun.elapsedMs = getLevelRunElapsedMs(state.levelRun, now);
+    state.levelRun.startedAt = 0;
+    state.levelRun.pausedAt = now;
+    if (state.challenge.status === "active") {
+      state.challenge.pausedAt = now;
+      clearChallengeTimer();
+    }
+    state.started = false;
+    state.keysDown.clear();
+    stopMusic();
+    saveProgress();
+    renderGameState();
+    settlementStatus.textContent = "Level paused — your timer and progress are saved";
+    worldStatus.textContent = "Resume the level whenever you are ready";
+    syncLevelChallengeTimer();
+  }
+
+  function toggleLevelPause() {
+    if (state.started) pauseCurrentLevel();
+    else startLevel();
+  }
+
   function startLevel() {
+    const wasPaused = Boolean(state.levelRun.pausedAt);
     if (!startLevelRun()) return;
     const level = getCurrentLevel();
-    settlementStatus.textContent = `Level ${level.number} started — collect ${level.target} crystals`;
+    settlementStatus.textContent = wasPaused
+      ? `Level ${level.number} resumed — collect ${level.target} crystals`
+      : `Level ${level.number} started — collect ${level.target} crystals`;
     const discoveryHint = level.environmentId === "valley"
       ? ""
       : " Hidden crystals appear as you explore; golden halos mark bonus finds.";
@@ -3934,13 +4224,13 @@
     if (levelChallenge.status === "active") {
       levelChallenge.remainingSeconds = Math.max(
         0,
-        Math.ceil((levelChallenge.deadline - Date.now()) / 1000)
+        Math.ceil((levelChallenge.deadline - (state.levelRun.pausedAt || Date.now())) / 1000)
       );
       if (levelChallenge.remainingSeconds > 0 && !levelChallenge.bonusClaimed) {
         levelChallenge.status = "completed";
         levelChallenge.bonusClaimed = true;
         levelChallenge.deadline = 0;
-        challengeBonusPoints = awardGameplayPoints(level.advancedChallenge.reward);
+        challengeBonusPoints = awardGameplayPoints(level.advancedChallenge.reward, true);
         playSound("bonus");
       } else {
         levelChallenge.status = "expired";
@@ -3949,21 +4239,24 @@
       }
     }
 
+    state.levelRun.elapsedMs = getLevelRunElapsedMs(state.levelRun);
+    state.levelRun.startedAt = 0;
+    state.levelRun.pausedAt = 0;
+    state.levelProgress.completedLevelIds.add(level.number);
+    const unlockedNext = level.number < levels.length &&
+      state.levelProgress.unlockedLevel === level.number;
+    if (unlockedNext) state.levelProgress.unlockedLevel = level.number + 1;
+    unlockEligibleAchievements();
+
     const finalScore = Math.max(0, state.score - state.levelRun.startScore);
     state.levelRun.status = "complete";
     state.levelRun.finalScore = finalScore;
-    state.levelProgress.completedLevelIds.add(level.number);
     state.levelProgress.highScores[level.number] = Math.max(
       state.levelProgress.highScores[level.number] || 0,
       finalScore
     );
     state.started = false;
     state.keysDown.clear();
-
-    const unlockedNext = level.number < levels.length &&
-      state.levelProgress.unlockedLevel === level.number;
-    if (unlockedNext) state.levelProgress.unlockedLevel = level.number + 1;
-    unlockEligibleAchievements();
 
     playSound("victory");
     if (unlockedNext) playSound("level-unlock");
@@ -3985,6 +4278,13 @@
   function restartLevel() {
     state.levelRun.status = "ready";
     state.levelRun.collectedCrystalIds = new Set();
+    state.levelRun.elapsedMs = 0;
+    state.levelRun.startedAt = 0;
+    state.levelRun.pausedAt = 0;
+    state.levelRun.bonusPoints = 0;
+    state.levelRun.crystalPoints = 0;
+    state.levelRun.achievementUnlockIds = new Set();
+    state.levelRun.warningPlayed = false;
     state.levelRun.finalScore = 0;
     state.levelRun.advancedChallenge = defaultLevelChallengeState(state.currentLevel);
     state.started = false;
@@ -3996,12 +4296,14 @@
 
   function restartGame() {
     const challengeWasRunning = state.challenge.status === "active";
+    if (state.started) pauseCurrentLevel();
     clearChallengeTimer();
     state.started = false;
     stopMusic();
     if (challengeWasRunning || state.challenge.status === "expired") {
       state.challenge.status = "ready";
       state.challenge.deadline = 0;
+      state.challenge.pausedAt = 0;
       state.challenge.remainingSeconds = 0;
       state.challenge.lastResultScore = 0;
     }
@@ -4092,7 +4394,7 @@
       color: definition.color,
       startedAt: performance.now()
     });
-    const reward = awardGameplayPoints(20);
+    const reward = awardGameplayPoints(20, true);
     playSound("power-up-collect", definition);
     const message = `${definition.name} collected! +${reward} points. Activate it from your Power-ups inventory.`;
     settlementStatus.textContent = message;
@@ -4149,6 +4451,8 @@
     state.levelRun.collectedCrystalIds.add(crystal.id);
     state.collectedCrystalIds.add(crystal.id);
     state.gameStatistics.totalCrystalFinds += 1;
+    const crystalCategory = crystalScoreCategory(crystal.typeId);
+    if (crystalCategory) state.gameStatistics.crystalTypeCounts[crystalCategory] += 1;
     state.gameStatistics.crystalCollectionRecords.push({
       id: crystal.id,
       date: localDateKey()
@@ -4156,7 +4460,10 @@
     if (state.gameStatistics.crystalCollectionRecords.length > 20) {
       state.gameStatistics.crystalCollectionRecords.shift();
     }
+    const scoreMultiplier = hasActivePowerUp("double-score") ? 2 : 1;
     const awardedPoints = awardGameplayPoints(crystal.reward);
+    state.levelRun.crystalPoints += type.points * scoreMultiplier;
+    state.levelRun.bonusPoints += (type.bonus + crystal.specialBonus) * scoreMultiplier;
     advanceDailyMission("crystals", 1);
     unlockEligibleAchievements();
     playSound("crystal", type);
@@ -4547,6 +4854,7 @@
   drawingCanvas.addEventListener("lostpointercapture", finishStudioPointer);
 
   startButton.addEventListener("click", startLevel);
+  pauseButton.addEventListener("click", toggleLevelPause);
   challengeStartButton.addEventListener("click", beginChallenge);
   restartButton.addEventListener("click", restartGame);
   levelList.addEventListener("click", (event) => {
