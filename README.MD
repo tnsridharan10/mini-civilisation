@@ -1,6 +1,6 @@
 # Mini Civilization
 
-Phase 7 of the G1123 Geode Pantograph browser game.
+Phase 8 of the G1123 Geode Pantograph browser game.
 
 ## Run locally
 
@@ -22,8 +22,18 @@ Replaying a level starts a fresh level run without clearing the overall score
 or inventory. The timed crystal challenges and sound settings from earlier
 phases remain available.
 
+## Geode puzzle and pantograph studio
+
+Complete five guided geode drawing challenges or switch to free drawing. The
+studio supports mouse, pen, and touch input; pencil and eraser tools; eight
+geometric and crystal patterns; colour and brush controls; undo and redo; and
+clear/reset actions. Pantograph controls repeat or mirror each stroke at an
+adjustable scale. Puzzle completions and best accuracy are saved, and rewards
+are added to the existing civilization score without changing level progress
+or crystal inventory.
+
 ## Project files
 
-- `index.html` contains the game interface, level selection, and canvas.
-- `styles.css` contains the responsive layout, level cards, and visual styling.
-- `game.js` handles gameplay, level progression, saving, challenges, and audio.
+- `index.html` contains the game interface, level selection, geode studio, and canvases.
+- `styles.css` contains the responsive layout, level cards, drawing tools, and visual styling.
+- `game.js` handles gameplay, level and puzzle progression, drawing, saving, challenges, and audio.

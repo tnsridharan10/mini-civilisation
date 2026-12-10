@@ -47,6 +47,39 @@
   const levelCollectedCount = document.querySelector("#level-collected-count");
   const nextLevelButton = document.querySelector("#next-level-button");
   const replayLevelButton = document.querySelector("#replay-level-button");
+  const drawingCanvas = document.querySelector("#drawing-canvas");
+  const drawingContext = drawingCanvas.getContext("2d", { willReadFrequently: true });
+  const puzzleGuideCanvas = document.querySelector("#puzzle-guide-canvas");
+  const puzzleGuideContext = puzzleGuideCanvas.getContext("2d");
+  const puzzleList = document.querySelector("#puzzle-list");
+  const puzzleSidebar = document.querySelector("#puzzle-sidebar");
+  const puzzleNumber = document.querySelector("#puzzle-number");
+  const puzzleTitle = document.querySelector("#puzzle-title");
+  const puzzleInstructions = document.querySelector("#puzzle-instructions");
+  const puzzleReward = document.querySelector("#puzzle-reward");
+  const puzzleMessage = document.querySelector("#puzzle-message");
+  const puzzleProgressLabel = document.querySelector("#puzzle-progress-label");
+  const puzzleModeButton = document.querySelector("#puzzle-mode-button");
+  const drawingModeButton = document.querySelector("#drawing-mode-button");
+  const studioModeDescription = document.querySelector("#studio-mode-description");
+  const boardBadge = document.querySelector("#board-badge");
+  const drawingHint = document.querySelector("#drawing-hint");
+  const submitPuzzleButton = document.querySelector("#submit-puzzle-button");
+  const resetPuzzleButton = document.querySelector("#reset-puzzle-button");
+  const patternSelect = document.querySelector("#pattern-select");
+  const drawingColor = document.querySelector("#drawing-color");
+  const brushSize = document.querySelector("#brush-size");
+  const brushSizeValue = document.querySelector("#brush-size-value");
+  const patternSize = document.querySelector("#pattern-size");
+  const patternSizeValue = document.querySelector("#pattern-size-value");
+  const drawingScale = document.querySelector("#drawing-scale");
+  const drawingScaleValue = document.querySelector("#drawing-scale-value");
+  const drawingCopies = document.querySelector("#drawing-copies");
+  const drawingCopiesValue = document.querySelector("#drawing-copies-value");
+  const drawingSymmetry = document.querySelector("#drawing-symmetry");
+  const undoDrawingButton = document.querySelector("#undo-drawing-button");
+  const redoDrawingButton = document.querySelector("#redo-drawing-button");
+  const clearDrawingButton = document.querySelector("#clear-drawing-button");
   const musicToggle = document.querySelector("#music-toggle");
   const effectsToggle = document.querySelector("#effects-toggle");
   const musicToggleState = document.querySelector("#music-toggle-state");
@@ -87,6 +120,104 @@
     { number: 3, target: 15, seconds: 100, bonus: 100 },
     { number: 4, target: 20, seconds: 90, bonus: 150 },
     { number: 5, target: 25, seconds: 80, bonus: 200 }
+  ];
+  const drawingPatterns = {
+    circle: [Array.from({ length: 49 }, (_, index) => {
+      const angle = (Math.PI * 2 * index) / 48;
+      return [0.5 + Math.cos(angle) * 0.46, 0.5 + Math.sin(angle) * 0.46];
+    })],
+    triangle: [[[0.5, 0.04], [0.94, 0.88], [0.06, 0.88], [0.5, 0.04]]],
+    square: [[[0.12, 0.12], [0.88, 0.12], [0.88, 0.88], [0.12, 0.88], [0.12, 0.12]]],
+    diamond: [[[0.5, 0.04], [0.94, 0.5], [0.5, 0.96], [0.06, 0.5], [0.5, 0.04]]],
+    star: [Array.from({ length: 11 }, (_, index) => {
+      const angle = -Math.PI / 2 + (Math.PI * 2 * index) / 10;
+      const radius = index % 2 === 0 ? 0.47 : 0.2;
+      return [0.5 + Math.cos(angle) * radius, 0.5 + Math.sin(angle) * radius];
+    })],
+    flower: Array.from({ length: 7 }, (_, petalIndex) => {
+      const centerX = petalIndex === 6 ? 0.5 : 0.5 + Math.cos((Math.PI * 2 * petalIndex) / 6) * 0.23;
+      const centerY = petalIndex === 6 ? 0.5 : 0.5 + Math.sin((Math.PI * 2 * petalIndex) / 6) * 0.23;
+      const radius = petalIndex === 6 ? 0.11 : 0.2;
+      return Array.from({ length: 25 }, (_, index) => {
+        const angle = (Math.PI * 2 * index) / 24;
+        return [centerX + Math.cos(angle) * radius, centerY + Math.sin(angle) * radius];
+      });
+    }),
+    crystal: [[[0.5, 0.03], [0.83, 0.25], [0.73, 0.75], [0.5, 0.97], [0.27, 0.75], [0.17, 0.25], [0.5, 0.03]]],
+    geode: [
+      Array.from({ length: 49 }, (_, index) => {
+        const angle = (Math.PI * 2 * index) / 48;
+        return [0.5 + Math.cos(angle) * 0.47, 0.5 + Math.sin(angle) * 0.47];
+      }),
+      Array.from({ length: 41 }, (_, index) => {
+        const angle = (Math.PI * 2 * index) / 40;
+        return [0.5 + Math.cos(angle) * 0.32, 0.5 + Math.sin(angle) * 0.32];
+      }),
+      [[0.24, 0.58], [0.38, 0.25], [0.49, 0.64], [0.64, 0.31], [0.76, 0.58], [0.69, 0.77], [0.5, 0.66], [0.33, 0.78], [0.24, 0.58]]
+    ]
+  };
+  const puzzles = [
+    {
+      id: 1,
+      title: "Crystal Facet",
+      difficulty: "Easy",
+      points: 100,
+      accuracyBonus: 50,
+      drawingSetup: { pattern: "crystal", patternSize: 210, copies: 0, symmetry: false },
+      instructions: "Trace the six glowing facets of the crystal. Use Pencil to follow the outline or stamp a Crystal pattern at its center.",
+      targets: [{ pattern: "crystal", x: 0.5, y: 0.5, size: 210 }]
+    },
+    {
+      id: 2,
+      title: "Geometric Orbit",
+      difficulty: "Easy",
+      points: 125,
+      accuracyBonus: 60,
+      drawingSetup: { pattern: "circle", patternSize: 330, copies: 0, symmetry: false },
+      instructions: "Complete the nested circle, square, and diamond. Set Copies to 0 for each centered shape, then submit your geometric design.",
+      targets: [
+        { pattern: "circle", x: 0.5, y: 0.5, size: 330 },
+        { pattern: "square", x: 0.5, y: 0.5, size: 255 },
+        { pattern: "diamond", x: 0.5, y: 0.5, size: 180 }
+      ]
+    },
+    {
+      id: 3,
+      title: "Mirror Bloom",
+      difficulty: "Normal",
+      points: 150,
+      accuracyBonus: 75,
+      drawingSetup: { pattern: "flower", patternSize: 150, copies: 1, symmetry: true },
+      instructions: "Draw the flower on the left and reflect it across the center line. Turn on Mirror symmetry and stamp a Flower pattern to make a balanced design.",
+      targets: [
+        { pattern: "flower", x: 0.34, y: 0.5, size: 150 },
+        { pattern: "flower", x: 0.66, y: 0.5, size: 150 }
+      ]
+    },
+    {
+      id: 4,
+      title: "Crystal Echo",
+      difficulty: "Hard",
+      points: 175,
+      accuracyBonus: 90,
+      drawingSetup: { pattern: "crystal", patternSize: 125, copies: 2, symmetry: false },
+      instructions: "Create a chain of three crystals. Set Copies to 2, leave Mirror symmetry off, and stamp a Crystal at the left marker.",
+      targets: [
+        { pattern: "crystal", x: 0.17, y: 0.5, size: 125 },
+        { pattern: "crystal", x: 0.47, y: 0.5, size: 125 },
+        { pattern: "crystal", x: 0.77, y: 0.5, size: 125 }
+      ]
+    },
+    {
+      id: 5,
+      title: "Geode Heart",
+      difficulty: "Expert",
+      points: 200,
+      accuracyBonus: 100,
+      drawingSetup: { pattern: "geode", patternSize: 300, copies: 0, symmetry: false },
+      instructions: "Trace the layered rings and inner facets of a geode. Stamp a Geode pattern in the center or draw each contour by hand.",
+      targets: [{ pattern: "geode", x: 0.5, y: 0.5, size: 300 }]
+    }
   ];
   const challengeStatuses = ["ready", "active", "success", "expired", "complete"];
   const crystalTypes = [
@@ -166,6 +297,31 @@
         Number(number),
         { ...run, collectedCrystalIds: new Set(run.collectedCrystalIds) }
       ]))
+    },
+    puzzleProgress: {
+      completedPuzzleIds: new Set(savedProgress.puzzleProgress.completedPuzzleIds),
+      bestAccuracy: { ...savedProgress.puzzleProgress.bestAccuracy }
+    },
+    studio: {
+      mode: "puzzle",
+      currentPuzzleId: 1,
+      tool: "pencil",
+      pattern: "crystal",
+      color: "#b78cff",
+      brushSize: 8,
+      patternSize: 210,
+      scale: 100,
+      copies: 0,
+      symmetry: false,
+      groups: [],
+      redoGroups: [],
+      drafts: new Map(),
+      freeGroups: [],
+      freeRedoGroups: [],
+      message: "",
+      isDrawing: false,
+      activePoints: [],
+      pointerId: null
     },
     levelRun: null,
     keysDown: new Set(),
@@ -384,6 +540,44 @@
     return { unlockedLevel, completedLevelIds, highScores, runs };
   }
 
+  function defaultPuzzleProgress() {
+    const bestAccuracy = {};
+    puzzles.forEach((puzzle) => {
+      bestAccuracy[puzzle.id] = 0;
+    });
+    return { completedPuzzleIds: [], bestAccuracy };
+  }
+
+  function normalizePuzzleProgress(progress) {
+    if (!progress) return defaultPuzzleProgress();
+    const valid =
+      typeof progress === "object" &&
+      Array.isArray(progress.completedPuzzleIds) &&
+      progress.completedPuzzleIds.every((id) =>
+        Number.isInteger(id) && puzzles.some((puzzle) => puzzle.id === id)
+      ) &&
+      progress.bestAccuracy &&
+      typeof progress.bestAccuracy === "object" &&
+      Object.entries(progress.bestAccuracy).every(([id, accuracy]) =>
+        Number.isInteger(Number(id)) &&
+        puzzles.some((puzzle) => puzzle.id === Number(id)) &&
+        Number.isInteger(accuracy) &&
+        accuracy >= 0 &&
+        accuracy <= 100
+      );
+    if (!valid) {
+      console.warn("Ignoring invalid geode puzzle progress.");
+      return defaultPuzzleProgress();
+    }
+
+    const normalized = defaultPuzzleProgress();
+    normalized.completedPuzzleIds = Array.from(new Set(progress.completedPuzzleIds));
+    Object.entries(progress.bestAccuracy).forEach(([id, accuracy]) => {
+      normalized.bestAccuracy[id] = accuracy;
+    });
+    return normalized;
+  }
+
   function defaultProgress() {
     return {
       currentLevel: 1,
@@ -392,6 +586,7 @@
       collectedCrystalIds: [],
       player: { ...initialPlayerPosition },
       levelProgress: createLegacyLevelProgress(1, 0, []),
+      puzzleProgress: defaultPuzzleProgress(),
       challenge: {
         currentIndex: 0,
         status: "ready",
@@ -494,6 +689,7 @@
       collectedCrystalIds,
       player: saved.player ? { x: saved.player.x, y: saved.player.y } : { ...initialPlayerPosition },
       levelProgress,
+      puzzleProgress: normalizePuzzleProgress(saved.puzzleProgress),
       challenge
     };
   }
@@ -519,6 +715,10 @@
             finalScore: run.finalScore
           }
         ]))
+      },
+      puzzleProgress: {
+        completedPuzzleIds: Array.from(state.puzzleProgress.completedPuzzleIds),
+        bestAccuracy: state.puzzleProgress.bestAccuracy
       },
       challenge: {
         currentIndex: state.challenge.currentIndex,
@@ -653,6 +853,7 @@
     renderPlayerStatus();
     renderInventory();
     renderChallenge();
+    renderStudio();
   }
 
   function renderPlayerStatus() {
@@ -716,6 +917,176 @@
     inventoryEmpty.hidden = total > 0;
     inventoryList.hidden = total === 0;
     inventoryList.replaceChildren(...items);
+  }
+
+  function getPuzzle(puzzleId) {
+    return puzzles.find((puzzle) => puzzle.id === puzzleId);
+  }
+
+  function getPuzzleTargetPaths(puzzleId) {
+    const puzzle = getPuzzle(puzzleId);
+    if (!puzzle) return [];
+    return puzzle.targets.flatMap((target) =>
+      drawingPatterns[target.pattern].map((path) => path.map(([x, y]) => ({
+        x: target.x + (x - 0.5) * target.size / drawingCanvas.width,
+        y: target.y + (y - 0.5) * target.size / drawingCanvas.height
+      })))
+    );
+  }
+
+  function drawStudioStroke(targetContext, stroke) {
+    const points = stroke.points;
+    if (points.length === 0) return;
+
+    targetContext.save();
+    targetContext.globalAlpha = stroke.replica ? 0.76 : 0.96;
+    targetContext.globalCompositeOperation = stroke.tool === "eraser" ? "destination-out" : "source-over";
+    targetContext.strokeStyle = stroke.color;
+    targetContext.fillStyle = stroke.color;
+    targetContext.lineWidth = stroke.size;
+    targetContext.lineCap = "round";
+    targetContext.lineJoin = "round";
+    targetContext.shadowColor = stroke.tool === "eraser" ? "transparent" : stroke.color;
+    targetContext.shadowBlur = stroke.tool === "eraser" ? 0 : stroke.replica ? 4 : 7;
+
+    if (points.length === 1) {
+      targetContext.beginPath();
+      targetContext.arc(
+        points[0].x * drawingCanvas.width,
+        points[0].y * drawingCanvas.height,
+        stroke.size / 2,
+        0,
+        Math.PI * 2
+      );
+      targetContext.fill();
+    } else {
+      targetContext.beginPath();
+      targetContext.moveTo(points[0].x * drawingCanvas.width, points[0].y * drawingCanvas.height);
+      points.slice(1).forEach((point) => {
+        targetContext.lineTo(point.x * drawingCanvas.width, point.y * drawingCanvas.height);
+      });
+      targetContext.stroke();
+    }
+    targetContext.restore();
+  }
+
+  function drawPuzzleGuide() {
+    puzzleGuideContext.clearRect(0, 0, puzzleGuideCanvas.width, puzzleGuideCanvas.height);
+    if (state.studio.mode !== "puzzle") return;
+
+    puzzleGuideContext.save();
+    puzzleGuideContext.strokeStyle = "rgba(214, 193, 255, 0.48)";
+    puzzleGuideContext.lineWidth = 2;
+    puzzleGuideContext.lineCap = "round";
+    puzzleGuideContext.lineJoin = "round";
+    puzzleGuideContext.setLineDash([6, 8]);
+    puzzleGuideContext.shadowColor = "rgba(184, 145, 255, 0.55)";
+    puzzleGuideContext.shadowBlur = 9;
+    getPuzzleTargetPaths(state.studio.currentPuzzleId).forEach((path) => {
+      if (path.length < 2) return;
+      puzzleGuideContext.beginPath();
+      puzzleGuideContext.moveTo(path[0].x * puzzleGuideCanvas.width, path[0].y * puzzleGuideCanvas.height);
+      path.slice(1).forEach((point) => {
+        puzzleGuideContext.lineTo(point.x * puzzleGuideCanvas.width, point.y * puzzleGuideCanvas.height);
+      });
+      puzzleGuideContext.stroke();
+    });
+    puzzleGuideContext.restore();
+  }
+
+  function drawStudioCanvas() {
+    drawingContext.clearRect(0, 0, drawingCanvas.width, drawingCanvas.height);
+    state.studio.groups.forEach((group) => {
+      group.strokes.forEach((stroke) => drawStudioStroke(drawingContext, stroke));
+    });
+    if (state.studio.isDrawing && state.studio.activePoints.length > 0) {
+      drawStudioStroke(drawingContext, {
+        points: state.studio.activePoints,
+        color: state.studio.color,
+        size: state.studio.brushSize,
+        tool: state.studio.tool
+      });
+    }
+    drawPuzzleGuide();
+  }
+
+  function updateDrawingHistoryButtons() {
+    undoDrawingButton.disabled = state.studio.groups.length === 0;
+    redoDrawingButton.disabled = state.studio.redoGroups.length === 0;
+  }
+
+  function renderStudio() {
+    const puzzle = getPuzzle(state.studio.currentPuzzleId);
+    const isPuzzleMode = state.studio.mode === "puzzle";
+    const completedCount = state.puzzleProgress.completedPuzzleIds.size;
+    puzzleProgressLabel.textContent = `${completedCount} / ${puzzles.length} puzzles complete`;
+    puzzleSidebar.hidden = !isPuzzleMode;
+    submitPuzzleButton.hidden = !isPuzzleMode;
+    resetPuzzleButton.hidden = !isPuzzleMode;
+    puzzleModeButton.setAttribute("aria-pressed", String(isPuzzleMode));
+    drawingModeButton.setAttribute("aria-pressed", String(!isPuzzleMode));
+    puzzleModeButton.classList.toggle("active", isPuzzleMode);
+    drawingModeButton.classList.toggle("active", !isPuzzleMode);
+    document.querySelector(".drawing-board").classList.toggle("free-draw-mode", !isPuzzleMode);
+    studioModeDescription.textContent = isPuzzleMode
+      ? "Follow the glowing outline. Draw with your pointer or use the pattern stamp."
+      : "Free draw mode: sketch any pattern, then mirror or repeat it with the pantograph controls.";
+    boardBadge.textContent = isPuzzleMode
+      ? `PUZZLE ${state.studio.currentPuzzleId} / ${puzzles.length}`
+      : "FREE DRAW";
+
+    puzzleList.replaceChildren(...puzzles.map((entry) => {
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      const completed = state.puzzleProgress.completedPuzzleIds.has(entry.id);
+      button.type = "button";
+      button.dataset.puzzle = String(entry.id);
+      button.className = completed ? "completed" : "";
+      button.setAttribute("aria-current", String(entry.id === state.studio.currentPuzzleId));
+      button.setAttribute("aria-label", `Challenge ${entry.id}: ${entry.title}, ${entry.difficulty}${completed ? ", completed" : ""}`);
+
+      const node = document.createElement("span");
+      node.className = "puzzle-node";
+      node.textContent = completed ? "✓" : String(entry.id);
+      const name = document.createElement("span");
+      name.className = "puzzle-name";
+      name.textContent = entry.title;
+      const status = document.createElement("span");
+      status.className = "puzzle-state";
+      status.textContent = completed ? "DONE" : entry.difficulty.toUpperCase();
+      button.append(node, name, status);
+      item.append(button);
+      return item;
+    }));
+
+    puzzleNumber.textContent = `CHALLENGE ${puzzle.id} · ${puzzle.difficulty.toUpperCase()}`;
+    puzzleTitle.textContent = puzzle.title;
+    puzzleInstructions.textContent = puzzle.instructions;
+    puzzleReward.textContent = `Reward: ${puzzle.points} points · Accuracy bonus: +${puzzle.accuracyBonus} at 90%`;
+    puzzleMessage.textContent = state.studio.message ||
+      (state.puzzleProgress.completedPuzzleIds.has(puzzle.id)
+        ? `Completed · Best accuracy ${state.puzzleProgress.bestAccuracy[puzzle.id]}%.`
+        : "Match at least 55% of the guide to complete this challenge.");
+
+    patternSelect.value = state.studio.pattern;
+    drawingColor.value = state.studio.color;
+    brushSize.value = String(state.studio.brushSize);
+    brushSizeValue.textContent = `${state.studio.brushSize} px`;
+    patternSize.value = String(state.studio.patternSize);
+    patternSizeValue.textContent = `${state.studio.patternSize} px`;
+    drawingScale.value = String(state.studio.scale);
+    drawingScaleValue.textContent = `${state.studio.scale}%`;
+    drawingCopies.value = String(state.studio.copies);
+    drawingCopiesValue.textContent = String(state.studio.copies);
+    drawingSymmetry.checked = state.studio.symmetry;
+    document.querySelectorAll("[data-drawing-tool]").forEach((button) => {
+      const selected = button.dataset.drawingTool === state.studio.tool;
+      button.classList.toggle("active", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+    drawingCanvas.style.cursor = state.studio.tool === "stamp" ? "copy" : "crosshair";
+    updateDrawingHistoryButtons();
+    drawStudioCanvas();
   }
 
   function renderAudioPreferences() {
@@ -1756,6 +2127,318 @@
     completeLevel();
     drawWorld(state.lastTime);
   }
+
+  function storeStudioDraft() {
+    if (state.studio.mode === "puzzle") {
+      state.studio.drafts.set(state.studio.currentPuzzleId, {
+        groups: state.studio.groups,
+        redoGroups: state.studio.redoGroups
+      });
+    } else {
+      state.studio.freeGroups = state.studio.groups;
+      state.studio.freeRedoGroups = state.studio.redoGroups;
+    }
+  }
+
+  function restoreStudioDraft(mode, puzzleId) {
+    const draft = mode === "puzzle"
+      ? state.studio.drafts.get(puzzleId)
+      : { groups: state.studio.freeGroups, redoGroups: state.studio.freeRedoGroups };
+    state.studio.groups = draft ? draft.groups : [];
+    state.studio.redoGroups = draft ? draft.redoGroups : [];
+  }
+
+  function changeStudioMode(mode) {
+    if (state.studio.mode === mode) return;
+    storeStudioDraft();
+    state.studio.mode = mode;
+    restoreStudioDraft(mode, state.studio.currentPuzzleId);
+    state.studio.message = "";
+    renderStudio();
+  }
+
+  function choosePuzzle(puzzleId) {
+    if (!getPuzzle(puzzleId) || puzzleId === state.studio.currentPuzzleId) return;
+    if (state.studio.mode === "puzzle") storeStudioDraft();
+    state.studio.currentPuzzleId = puzzleId;
+    restoreStudioDraft(state.studio.mode, puzzleId);
+    const setup = getPuzzle(puzzleId).drawingSetup;
+    state.studio.pattern = setup.pattern;
+    state.studio.patternSize = setup.patternSize;
+    state.studio.copies = setup.copies;
+    state.studio.symmetry = setup.symmetry;
+    state.studio.tool = "stamp";
+    state.studio.message = "";
+    renderStudio();
+  }
+
+  function transformReplicaPoints(points, copyNumber) {
+    const scale = state.studio.scale / 100;
+    if (state.studio.symmetry && copyNumber === 1) {
+      return points.map((point) => ({
+        x: 0.5 + (0.5 - point.x) * scale,
+        y: 0.5 + (point.y - 0.5) * scale
+      }));
+    }
+
+    const anchor = points[0];
+    return points.map((point) => ({
+      x: anchor.x + (point.x - anchor.x) * scale + 0.3 * copyNumber,
+      y: anchor.y + (point.y - anchor.y) * scale
+    }));
+  }
+
+  function addDrawingGroup(strokes) {
+    if (strokes.length === 0) return;
+    const group = { strokes: [] };
+    const hasReplicas = strokes.some((stroke) => stroke.tool !== "eraser");
+    const copies = hasReplicas
+      ? Math.max(state.studio.copies, state.studio.symmetry ? 1 : 0)
+      : 0;
+    group.strokes.push(...strokes.map((stroke) => ({ ...stroke, replica: false })));
+
+    for (let copyNumber = 1; copyNumber <= copies; copyNumber += 1) {
+      strokes.forEach((stroke) => {
+        if (stroke.tool === "eraser") return;
+        group.strokes.push({
+          ...stroke,
+          points: transformReplicaPoints(stroke.points, copyNumber),
+          size: stroke.size * state.studio.scale / 100,
+          replica: true
+        });
+      });
+    }
+
+    state.studio.groups.push(group);
+    state.studio.redoGroups = [];
+    updateDrawingHistoryButtons();
+    drawStudioCanvas();
+  }
+
+  function stampPattern(position) {
+    const size = state.studio.patternSize;
+    const strokes = drawingPatterns[state.studio.pattern].map((path) => ({
+      points: path.map(([x, y]) => ({
+        x: position.x + (x - 0.5) * size / drawingCanvas.width,
+        y: position.y + (y - 0.5) * size / drawingCanvas.height
+      })),
+      color: state.studio.color,
+      size: state.studio.brushSize,
+      tool: "pencil"
+    }));
+    addDrawingGroup(strokes);
+    state.studio.message = "Pattern stamped. Add more strokes or submit your puzzle.";
+    puzzleMessage.textContent = state.studio.message;
+  }
+
+  function pointerPosition(event) {
+    const bounds = drawingCanvas.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width)),
+      y: Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height))
+    };
+  }
+
+  function startStudioPointer(event) {
+    if (event.button !== undefined && event.button !== 0) return;
+    event.preventDefault();
+    const position = pointerPosition(event);
+    if (state.studio.tool === "stamp") {
+      stampPattern(position);
+      return;
+    }
+
+    state.studio.isDrawing = true;
+    state.studio.pointerId = event.pointerId;
+    state.studio.activePoints = [position];
+    drawingCanvas.setPointerCapture(event.pointerId);
+    drawStudioCanvas();
+  }
+
+  function moveStudioPointer(event) {
+    if (!state.studio.isDrawing || event.pointerId !== state.studio.pointerId) return;
+    const position = pointerPosition(event);
+    const previous = state.studio.activePoints[state.studio.activePoints.length - 1];
+    if (Math.hypot(position.x - previous.x, position.y - previous.y) > 0.001) {
+      state.studio.activePoints.push(position);
+      drawStudioCanvas();
+    }
+  }
+
+  function finishStudioPointer(event) {
+    if (!state.studio.isDrawing || event.pointerId !== state.studio.pointerId) return;
+    const points = state.studio.activePoints;
+    const tool = state.studio.tool;
+    state.studio.isDrawing = false;
+    state.studio.pointerId = null;
+    state.studio.activePoints = [];
+    addDrawingGroup([{
+      points,
+      color: state.studio.color,
+      size: state.studio.brushSize,
+      tool
+    }]);
+  }
+
+  function clearStudioDrawing(message) {
+    state.studio.groups = [];
+    state.studio.redoGroups = [];
+    state.studio.isDrawing = false;
+    state.studio.activePoints = [];
+    if (state.studio.mode === "puzzle") {
+      state.studio.drafts.delete(state.studio.currentPuzzleId);
+    } else {
+      state.studio.freeGroups = [];
+      state.studio.freeRedoGroups = [];
+    }
+    updateDrawingHistoryButtons();
+    drawStudioCanvas();
+    if (message) {
+      state.studio.message = message;
+      puzzleMessage.textContent = message;
+    }
+  }
+
+  function targetSamples(paths) {
+    const samples = [];
+    paths.forEach((path) => {
+      for (let index = 1; index < path.length; index += 1) {
+        const start = path[index - 1];
+        const end = path[index];
+        const distance = Math.hypot(
+          (end.x - start.x) * drawingCanvas.width,
+          (end.y - start.y) * drawingCanvas.height
+        );
+        const steps = Math.max(1, Math.ceil(distance / 6));
+        for (let step = 0; step <= steps; step += 1) {
+          const ratio = step / steps;
+          samples.push({
+            x: Math.round((start.x + (end.x - start.x) * ratio) * drawingCanvas.width),
+            y: Math.round((start.y + (end.y - start.y) * ratio) * drawingCanvas.height)
+          });
+        }
+      }
+    });
+    return samples;
+  }
+
+  function calculatePuzzleAccuracy(puzzleId) {
+    const samples = targetSamples(getPuzzleTargetPaths(puzzleId));
+    if (samples.length === 0) return 0;
+    const pixels = drawingContext.getImageData(0, 0, drawingCanvas.width, drawingCanvas.height).data;
+    let covered = 0;
+    const tolerance = 11;
+    samples.forEach((sample) => {
+      let found = false;
+      for (let y = Math.max(0, sample.y - tolerance); y <= Math.min(drawingCanvas.height - 1, sample.y + tolerance) && !found; y += 2) {
+        for (let x = Math.max(0, sample.x - tolerance); x <= Math.min(drawingCanvas.width - 1, sample.x + tolerance); x += 2) {
+          if (pixels[(y * drawingCanvas.width + x) * 4 + 3] > 28) {
+            found = true;
+            break;
+          }
+        }
+      }
+      if (found) covered += 1;
+    });
+    return Math.round((covered / samples.length) * 100);
+  }
+
+  function submitPuzzle() {
+    if (state.studio.mode !== "puzzle") return;
+    drawStudioCanvas();
+    const puzzle = getPuzzle(state.studio.currentPuzzleId);
+    const accuracy = calculatePuzzleAccuracy(puzzle.id);
+    if (accuracy < 55) {
+      state.studio.message = `Accuracy ${accuracy}%. Trace more of the guide to reach 55%.`;
+      renderStudio();
+      return;
+    }
+
+    const completed = state.puzzleProgress.completedPuzzleIds.has(puzzle.id);
+    const previousBest = state.puzzleProgress.bestAccuracy[puzzle.id];
+    state.puzzleProgress.bestAccuracy[puzzle.id] = Math.max(previousBest, accuracy);
+    if (!completed) {
+      const bonus = accuracy >= 90 ? puzzle.accuracyBonus : 0;
+      const reward = puzzle.points + bonus;
+      state.score += reward;
+      state.puzzleProgress.completedPuzzleIds.add(puzzle.id);
+      state.studio.message = `Puzzle complete! ${accuracy}% accuracy — +${puzzle.points} points${bonus ? ` and +${bonus} accuracy bonus` : ""}.`;
+      settlementStatus.textContent = `${puzzle.title} complete — +${reward} points`;
+      playSound("reward");
+    } else {
+      state.studio.message = `Puzzle already completed. Best accuracy: ${state.puzzleProgress.bestAccuracy[puzzle.id]}%; no duplicate reward.`;
+    }
+    saveProgress();
+    renderGameState();
+  }
+
+  function selectDrawingTool(tool) {
+    state.studio.tool = tool;
+    renderStudio();
+    drawingHint.textContent = tool === "stamp"
+      ? "Tap or click the board to place the selected pattern."
+      : `${tool === "eraser" ? "Erase" : "Draw"} with a mouse, pen, or touch.`;
+  }
+
+  puzzleModeButton.addEventListener("click", () => changeStudioMode("puzzle"));
+  drawingModeButton.addEventListener("click", () => changeStudioMode("drawing"));
+  puzzleList.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest("button[data-puzzle]");
+    if (button) choosePuzzle(Number(button.dataset.puzzle));
+  });
+  submitPuzzleButton.addEventListener("click", submitPuzzle);
+  resetPuzzleButton.addEventListener("click", () => {
+    state.studio.drafts.delete(state.studio.currentPuzzleId);
+    clearStudioDrawing("Puzzle drawing reset. Start again whenever you are ready.");
+  });
+  document.querySelectorAll("[data-drawing-tool]").forEach((button) => {
+    button.addEventListener("click", () => selectDrawingTool(button.dataset.drawingTool));
+  });
+  patternSelect.addEventListener("change", () => {
+    state.studio.pattern = patternSelect.value;
+    drawingHint.textContent = `Selected ${patternSelect.options[patternSelect.selectedIndex].text}. Use Pattern stamp and tap the board to place it.`;
+  });
+  drawingColor.addEventListener("input", () => {
+    state.studio.color = drawingColor.value;
+  });
+  brushSize.addEventListener("input", () => {
+    state.studio.brushSize = Number(brushSize.value);
+    brushSizeValue.textContent = `${state.studio.brushSize} px`;
+  });
+  patternSize.addEventListener("input", () => {
+    state.studio.patternSize = Number(patternSize.value);
+    patternSizeValue.textContent = `${state.studio.patternSize} px`;
+  });
+  drawingScale.addEventListener("input", () => {
+    state.studio.scale = Number(drawingScale.value);
+    drawingScaleValue.textContent = `${state.studio.scale}%`;
+  });
+  drawingCopies.addEventListener("input", () => {
+    state.studio.copies = Number(drawingCopies.value);
+    drawingCopiesValue.textContent = String(state.studio.copies);
+  });
+  drawingSymmetry.addEventListener("change", () => {
+    state.studio.symmetry = drawingSymmetry.checked;
+  });
+  undoDrawingButton.addEventListener("click", () => {
+    if (state.studio.groups.length === 0) return;
+    state.studio.redoGroups.push(state.studio.groups.pop());
+    renderStudio();
+  });
+  redoDrawingButton.addEventListener("click", () => {
+    if (state.studio.redoGroups.length === 0) return;
+    state.studio.groups.push(state.studio.redoGroups.pop());
+    renderStudio();
+  });
+  clearDrawingButton.addEventListener("click", () => {
+    clearStudioDrawing(state.studio.mode === "puzzle" ? "Drawing cleared. The puzzle guide is ready." : "Drawing cleared.");
+  });
+  drawingCanvas.addEventListener("pointerdown", startStudioPointer);
+  drawingCanvas.addEventListener("pointermove", moveStudioPointer);
+  drawingCanvas.addEventListener("pointerup", finishStudioPointer);
+  drawingCanvas.addEventListener("pointercancel", finishStudioPointer);
+  drawingCanvas.addEventListener("lostpointercapture", finishStudioPointer);
 
   startButton.addEventListener("click", startLevel);
   challengeStartButton.addEventListener("click", beginChallenge);

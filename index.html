@@ -211,8 +211,107 @@
         </aside>
       </section>
 
+      <section class="studio-panel" aria-labelledby="studio-heading">
+        <div class="studio-heading">
+          <div>
+            <p class="eyebrow">GEODE WORKSHOP</p>
+            <h2 id="studio-heading">Puzzle &amp; Pantograph Studio</h2>
+            <p class="muted studio-intro">Trace geode challenges or sketch your own mirrored, repeated patterns.</p>
+          </div>
+          <span class="studio-progress" id="puzzle-progress-label">0 / 5 puzzles complete</span>
+        </div>
+
+        <div class="studio-mode-switch" role="group" aria-label="Studio activity">
+          <button class="studio-mode-button active" id="puzzle-mode-button" type="button" aria-pressed="true">Geode puzzles</button>
+          <button class="studio-mode-button" id="drawing-mode-button" type="button" aria-pressed="false">Free drawing</button>
+        </div>
+
+        <div class="studio-layout">
+          <aside class="puzzle-sidebar" id="puzzle-sidebar" aria-label="Geode puzzle challenges">
+            <div class="studio-section-heading">
+              <h3>Five challenges</h3>
+              <span class="subtle-icon" aria-hidden="true">✧</span>
+            </div>
+            <ol class="puzzle-list" id="puzzle-list" aria-label="Puzzle challenges"></ol>
+            <div class="puzzle-details">
+              <p class="eyebrow" id="puzzle-number">CHALLENGE 1</p>
+              <h3 id="puzzle-title">Crystal Facet</h3>
+              <p class="puzzle-instructions" id="puzzle-instructions"></p>
+              <p class="puzzle-reward" id="puzzle-reward"></p>
+              <p class="puzzle-message" id="puzzle-message" aria-live="polite"></p>
+              <button class="button button-primary" id="submit-puzzle-button" type="button">Submit Puzzle</button>
+              <button class="button button-secondary" id="reset-puzzle-button" type="button">Reset Puzzle</button>
+            </div>
+          </aside>
+
+          <div class="studio-main">
+            <p class="studio-mode-description" id="studio-mode-description">Follow the glowing outline. Draw with your pointer or use the pattern stamp.</p>
+            <div class="drawing-toolbar" role="group" aria-label="Drawing tools">
+              <div class="tool-buttons">
+                <button class="tool-button active" type="button" data-drawing-tool="pencil" aria-pressed="true">Pencil</button>
+                <button class="tool-button" type="button" data-drawing-tool="eraser" aria-pressed="false">Eraser</button>
+                <button class="tool-button" type="button" data-drawing-tool="stamp" aria-pressed="false">Pattern stamp</button>
+              </div>
+              <label class="studio-control pattern-control" for="pattern-select">
+                <span>Pattern</span>
+                <select id="pattern-select" aria-label="Select a drawing pattern">
+                  <option value="circle">Circle</option>
+                  <option value="triangle">Triangle</option>
+                  <option value="square">Square</option>
+                  <option value="diamond">Diamond</option>
+                  <option value="star">Star</option>
+                  <option value="flower">Flower</option>
+                  <option value="crystal">Crystal</option>
+                  <option value="geode">Geode</option>
+                </select>
+              </label>
+              <label class="studio-control color-control" for="drawing-color">
+                <span>Colour</span>
+                <input id="drawing-color" type="color" value="#b78cff" aria-label="Drawing colour">
+              </label>
+              <label class="studio-control range-control" for="brush-size">
+                <span>Brush <output id="brush-size-value" for="brush-size">8 px</output></span>
+                <input id="brush-size" type="range" min="2" max="28" value="8">
+              </label>
+              <label class="studio-control range-control" for="pattern-size">
+                <span>Stamp size <output id="pattern-size-value" for="pattern-size">210 px</output></span>
+                <input id="pattern-size" type="range" min="70" max="330" value="210">
+              </label>
+              <label class="studio-control range-control" for="drawing-scale">
+                <span>Copy scale <output id="drawing-scale-value" for="drawing-scale">100%</output></span>
+                <input id="drawing-scale" type="range" min="50" max="150" value="100">
+              </label>
+              <label class="studio-control range-control" for="drawing-copies">
+                <span>Copies <output id="drawing-copies-value" for="drawing-copies">1</output></span>
+                <input id="drawing-copies" type="range" min="0" max="3" value="1">
+              </label>
+              <label class="symmetry-control" for="drawing-symmetry">
+                <input id="drawing-symmetry" type="checkbox">
+                <span>Mirror symmetry</span>
+              </label>
+              <div class="history-tools">
+                <button class="tool-button" id="undo-drawing-button" type="button" disabled>Undo</button>
+                <button class="tool-button" id="redo-drawing-button" type="button" disabled>Redo</button>
+                <button class="tool-button clear-tool" id="clear-drawing-button" type="button">Clear drawing</button>
+              </div>
+            </div>
+
+            <div class="drawing-board" aria-label="Interactive geode drawing workspace">
+              <canvas id="puzzle-guide-canvas" width="960" height="540" aria-hidden="true"></canvas>
+              <canvas id="drawing-canvas" width="960" height="540" tabindex="0" aria-label="Drawing canvas. Use a mouse, pen, or touch to draw; choose Pattern stamp to place a shape."></canvas>
+              <span class="board-badge" id="board-badge">PUZZLE 1 / 5</span>
+            </div>
+            <div class="drawing-legend">
+              <span><i class="legend-swatch original-swatch"></i> Original stroke</span>
+              <span><i class="legend-swatch replica-swatch"></i> Pantograph copies</span>
+              <span class="drawing-hint" id="drawing-hint">Choose a tool, then draw or tap the board to stamp.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <footer class="footer">
-        <span>MINI CIVILIZATION <span class="footer-separator">•</span> PHASE 7 PROGRESSION</span>
+        <span>MINI CIVILIZATION <span class="footer-separator">•</span> PHASE 8 GEODE STUDIO</span>
         <span>GROW AT YOUR OWN PACE <span aria-hidden="true">✦</span></span>
       </footer>
     </main>
