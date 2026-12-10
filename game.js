@@ -19,8 +19,10 @@
     stone: document.querySelector("#stone-value")
   };
   const context = canvas.getContext("2d");
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const world = { width: 1000, height: 680 };
+  const saveKey = "mini-civilization-progress";
   const initialResources = { food: 120, wood: 80, stone: 60 };
   const levels = [
     { number: 1, title: "Beginner Civilization", lockedText: "Available now" },
@@ -29,13 +31,25 @@
     { number: 4, title: "Thriving Civilization", lockedText: "Locked" },
     { number: 5, title: "Grand Civilization", lockedText: "Locked" }
   ];
+  const crystalDefinitions = [
+    { id: "amethyst", name: "Amethyst", x: 330, y: 242, size: 29, color: "#b78cff", reward: 10, phase: 0.4 },
+    { id: "rose-quartz", name: "Rose Quartz", x: 687, y: 242, size: 25, color: "#f08cbd", reward: 10, phase: 1.8 },
+    { id: "citrine", name: "Citrine", x: 322, y: 492, size: 27, color: "#f4ce69", reward: 10, phase: 2.7 },
+    { id: "aquamarine", name: "Aquamarine", x: 735, y: 455, size: 30, color: "#67d6d1", reward: 10, phase: 0.9 },
+    { id: "geode-heart", name: "Geode Heart", x: 500, y: 202, size: 35, color: "#9b8cff", reward: 20, phase: 2.1 },
+    { id: "moonstone", name: "Moonstone", x: 510, y: 550, size: 24, color: "#b9e5e8", reward: 10, phase: 3.4 }
+  ];
+  const savedProgress = loadProgress();
   const state = {
     started: false,
-    currentLevel: 1,
-    score: 0,
-    resources: { ...initialResources },
+    currentLevel: savedProgress.currentLevel,
+    score: savedProgress.score,
+    resources: savedProgress.resources,
+    collectedCrystalIds: new Set(savedProgress.collectedCrystalIds),
     animationFrame: 0,
-    lastTime: 0
+    lastTime: 0,
+    resizeObserver: null,
+    resizeTimeout: 0
   };
   const trees = [
     [86, 112, 1.05], [166, 209, 0.8], [244, 110, 0.75], [348, 170, 0.82],
@@ -49,6 +63,78 @@
     [833, 385, "#e8d18c"], [773, 276, "#f4e8b7"], [605, 538, "#e7d18d"],
     [489, 139, "#e9d596"], [400, 424, "#f3e7ae"], [565, 441, "#f3d986"]
   ];
+
+  function defaultProgress() {
+    return {
+      currentLevel: 1,
+      score: 0,
+      resources: { ...initialResources },
+      collectedCrystalIds: []
+    };
+  }
+
+  function loadProgress() {
+    let serialized;
+    try {
+      serialized = window.localStorage.getItem(saveKey);
+    } catch (error) {
+      console.error("Could not read saved civilization progress.", error);
+      return defaultProgress();
+    }
+
+    if (!serialized) return defaultProgress();
+
+    let saved;
+    try {
+      saved = JSON.parse(serialized);
+    } catch (error) {
+      console.warn("Ignoring malformed civilization progress.", error);
+      return defaultProgress();
+    }
+
+    const validResources = saved && saved.resources &&
+      Object.keys(initialResources).every((resource) =>
+        Number.isSafeInteger(saved.resources[resource]) && saved.resources[resource] >= 0
+      );
+    const validProgress = saved &&
+      Number.isInteger(saved.currentLevel) &&
+      saved.currentLevel >= 1 &&
+      saved.currentLevel <= levels.length &&
+      Number.isSafeInteger(saved.score) &&
+      saved.score >= 0 &&
+      validResources &&
+      Array.isArray(saved.collectedCrystalIds);
+
+    if (!validProgress) {
+      console.warn("Ignoring invalid civilization progress.");
+      return defaultProgress();
+    }
+
+    const knownCrystalIds = new Set(crystalDefinitions.map((crystal) => crystal.id));
+    return {
+      currentLevel: saved.currentLevel,
+      score: saved.score,
+      resources: Object.fromEntries(
+        Object.keys(initialResources).map((resource) => [resource, saved.resources[resource]])
+      ),
+      collectedCrystalIds: saved.collectedCrystalIds.filter((id) => knownCrystalIds.has(id))
+    };
+  }
+
+  function saveProgress() {
+    const progress = {
+      currentLevel: state.currentLevel,
+      score: state.score,
+      resources: state.resources,
+      collectedCrystalIds: Array.from(state.collectedCrystalIds)
+    };
+
+    try {
+      window.localStorage.setItem(saveKey, JSON.stringify(progress));
+    } catch (error) {
+      console.error("Could not save civilization progress.", error);
+    }
+  }
 
   function renderLevelTitle() {
     const level = levels.find((entry) => entry.number === state.currentLevel);
@@ -124,6 +210,14 @@
     renderLevelPath();
   }
 
+  function showRestoredProgress() {
+    if (state.score === 0 && state.collectedCrystalIds.size === 0) return;
+
+    const count = state.collectedCrystalIds.size;
+    settlementStatus.textContent = `${count} crystal${count === 1 ? "" : "s"} discovered — progress restored`;
+    worldStatus.textContent = `Welcome back. Your score of ${state.score} is saved`;
+  }
+
   function resizeCanvas() {
     const bounds = canvas.getBoundingClientRect();
     const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
@@ -131,6 +225,23 @@
     canvas.height = Math.round(bounds.height * pixelRatio);
     context.setTransform(pixelRatio * bounds.width / world.width, 0, 0, pixelRatio * bounds.height / world.height, 0, 0);
     drawWorld(state.lastTime);
+  }
+
+  function syncCanvasSize() {
+    const bounds = canvas.getBoundingClientRect();
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    if (
+      canvas.width !== Math.round(bounds.width * pixelRatio) ||
+      canvas.height !== Math.round(bounds.height * pixelRatio)
+    ) {
+      resizeCanvas();
+    }
+  }
+
+  function scheduleCanvasResize() {
+    window.requestAnimationFrame(resizeCanvas);
+    window.clearTimeout(state.resizeTimeout);
+    state.resizeTimeout = window.setTimeout(resizeCanvas, 100);
   }
 
   function roundedRect(x, y, width, height, radius, fill) {
@@ -188,6 +299,119 @@
     context.lineTo(-2, -8);
     context.closePath();
     context.fill();
+    context.restore();
+  }
+
+  function drawGeodeFormation(x, y, time) {
+    const glint = 0.6 + Math.sin(time / 650) * 0.15;
+    context.save();
+    context.translate(x, y);
+
+    context.fillStyle = "rgba(35, 29, 57, 0.28)";
+    context.beginPath();
+    context.ellipse(0, 17, 86, 20, 0, 0, Math.PI * 2);
+    context.fill();
+
+    const stone = context.createLinearGradient(0, -48, 0, 27);
+    stone.addColorStop(0, "#777185");
+    stone.addColorStop(1, "#454457");
+    context.fillStyle = stone;
+    context.beginPath();
+    context.moveTo(-78, 8);
+    context.lineTo(-67, -18);
+    context.lineTo(-44, -33);
+    context.lineTo(-26, -27);
+    context.lineTo(-12, -46);
+    context.lineTo(13, -40);
+    context.lineTo(34, -47);
+    context.lineTo(59, -24);
+    context.lineTo(78, 7);
+    context.lineTo(49, 25);
+    context.lineTo(-49, 25);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = "#28243f";
+    context.beginPath();
+    context.ellipse(0, -3, 43, 20, 0, 0, Math.PI * 2);
+    context.fill();
+
+    const shards = [
+      [-26, -4, 20, "#8d6fe0"],
+      [-8, -8, 31, "#c2a8ff"],
+      [14, -5, 25, "#8874dc"],
+      [29, 1, 16, "#68c9ce"]
+    ];
+    shards.forEach(([shardX, baseY, height, color], index) => {
+      context.globalAlpha = glint + (index % 2) * 0.12;
+      context.fillStyle = color;
+      context.beginPath();
+      context.moveTo(shardX - 8, baseY + 9);
+      context.lineTo(shardX - 4, baseY - height * 0.55);
+      context.lineTo(shardX + 1, baseY - height);
+      context.lineTo(shardX + 8, baseY + 8);
+      context.closePath();
+      context.fill();
+    });
+    context.globalAlpha = 1;
+    context.restore();
+  }
+
+  function drawCrystal(crystal, time) {
+    if (state.collectedCrystalIds.has(crystal.id)) return;
+
+    const bob = Math.sin(time / 700 + crystal.phase) * 2.2;
+    const pulse = 0.7 + Math.sin(time / 500 + crystal.phase) * 0.3;
+    const size = crystal.size;
+    context.save();
+    context.translate(crystal.x, crystal.y + bob);
+
+    context.globalAlpha = 0.18 + pulse * 0.12;
+    context.fillStyle = crystal.color;
+    context.shadowColor = crystal.color;
+    context.shadowBlur = 24 * pulse;
+    context.beginPath();
+    context.ellipse(0, -size * 0.48, size * 0.72, size * 0.9, 0, 0, Math.PI * 2);
+    context.fill();
+    context.globalAlpha = 1;
+    context.shadowBlur = 0;
+
+    context.fillStyle = "rgba(39, 36, 54, 0.35)";
+    context.beginPath();
+    context.ellipse(0, 3, size * 0.68, size * 0.2, 0, 0, Math.PI * 2);
+    context.fill();
+
+    const facet = context.createLinearGradient(-size * 0.4, -size * 1.35, size * 0.5, 0);
+    facet.addColorStop(0, "#fff5ff");
+    facet.addColorStop(0.24, crystal.color);
+    facet.addColorStop(1, "#5a527c");
+    context.fillStyle = facet;
+    context.beginPath();
+    context.moveTo(-size * 0.58, 0);
+    context.lineTo(-size * 0.42, -size * 0.58);
+    context.lineTo(-size * 0.12, -size * 1.35);
+    context.lineTo(size * 0.1, -size * 0.78);
+    context.lineTo(size * 0.4, -size * 1.08);
+    context.lineTo(size * 0.58, -size * 0.18);
+    context.lineTo(size * 0.34, size * 0.08);
+    context.lineTo(-size * 0.35, size * 0.08);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = "rgba(255, 255, 255, 0.4)";
+    context.beginPath();
+    context.moveTo(-size * 0.42, -size * 0.58);
+    context.lineTo(-size * 0.12, -size * 1.35);
+    context.lineTo(-size * 0.08, -size * 0.1);
+    context.closePath();
+    context.fill();
+    context.strokeStyle = "rgba(255, 255, 255, 0.56)";
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.moveTo(-size * 0.12, -size * 1.2);
+    context.lineTo(size * 0.1, -size * 0.78);
+    context.lineTo(size * 0.4, -size * 1.08);
+    context.stroke();
     context.restore();
   }
 
@@ -262,6 +486,7 @@
 
     trees.slice(0, 8).forEach(([x, y, scale]) => drawTree(x, y, scale, time));
     rocks.forEach(([x, y, scale]) => drawRock(x, y, scale));
+    drawGeodeFormation(500, 207, time);
 
     ctx.fillStyle = "rgba(104, 121, 69, 0.34)";
     ctx.beginPath();
@@ -290,11 +515,15 @@
     drawHut(425, 446, 0.72, "#926943");
     drawHut(578, 443, 0.78, "#a3774a");
     trees.slice(8).forEach(([x, y, scale]) => drawTree(x, y, scale, time));
+    crystalDefinitions.forEach((crystal) => drawCrystal(crystal, time));
 
     ctx.fillStyle = "rgba(31, 64, 40, 0.64)";
     ctx.font = "600 12px 'DM Sans', sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("GATHERING PLACE", 500, 427);
+    ctx.fillStyle = "rgba(40, 39, 67, 0.8)";
+    ctx.font = "700 10px 'DM Sans', sans-serif";
+    ctx.fillText("GEODE GLADE", 500, 617);
     ctx.textAlign = "start";
 
     const vignette = ctx.createRadialGradient(500, 335, 175, 500, 335, 620);
@@ -305,8 +534,8 @@
   }
 
   function animate(timestamp) {
-    if (!state.started) return;
-    if (timestamp - state.lastTime > 55) {
+    syncCanvasSize();
+    if (timestamp - state.lastTime > 33) {
       state.lastTime = timestamp;
       drawWorld(timestamp);
     }
@@ -320,33 +549,69 @@
     startButton.disabled = true;
     startButton.setAttribute("aria-label", "Civilization started");
     settlementStatus.textContent = "Your civilization has begun";
-    worldStatus.textContent = "Your story begins here";
-    state.animationFrame = window.requestAnimationFrame(animate);
+    worldStatus.textContent = "Explore the valley and collect its glowing crystals";
   }
 
   function restartGame() {
     state.started = false;
-    window.cancelAnimationFrame(state.animationFrame);
-    state.currentLevel = 1;
-    state.score = 0;
-    state.resources = { ...initialResources };
     startButton.innerHTML = '<span aria-hidden="true">▶</span> Start Game';
     startButton.disabled = false;
     startButton.removeAttribute("aria-label");
-    settlementStatus.textContent = "Awaiting your first move";
-    worldStatus.textContent = "A quiet valley awaits";
-    state.lastTime = 0;
+    settlementStatus.textContent = "Progress saved — ready to explore";
+    worldStatus.textContent = "Your collected crystals and score are saved";
+    drawWorld(state.lastTime);
+  }
+
+  function crystalAtEvent(event) {
+    const bounds = canvas.getBoundingClientRect();
+    const x = ((event.clientX - bounds.left) / bounds.width) * world.width;
+    const y = ((event.clientY - bounds.top) / bounds.height) * world.height;
+    return crystalDefinitions.find((crystal) =>
+      Math.hypot(crystal.x - x, crystal.y - y) <= crystal.size * 1.5 + 8
+    );
+  }
+
+  function handleCanvasClick(event) {
+    const crystal = crystalAtEvent(event);
+    if (!crystal) {
+      worldStatus.textContent = "Click a glowing crystal to collect it";
+      return;
+    }
+
+    if (state.collectedCrystalIds.has(crystal.id)) {
+      worldStatus.textContent = `${crystal.name} was already discovered`;
+      return;
+    }
+
+    state.collectedCrystalIds.add(crystal.id);
+    state.score += crystal.reward;
+    saveProgress();
     renderGameState();
-    drawWorld(0);
+    const message = `${crystal.name} collected! +${crystal.reward} score`;
+    settlementStatus.textContent = message;
+    worldStatus.textContent = message;
+    drawWorld(state.lastTime);
   }
 
   startButton.addEventListener("click", startGame);
   restartButton.addEventListener("click", restartGame);
-  window.addEventListener("resize", resizeCanvas, { passive: true });
+  canvas.addEventListener("click", handleCanvasClick);
+  canvas.addEventListener("pointermove", (event) => {
+    canvas.style.cursor = crystalAtEvent(event) ? "pointer" : "crosshair";
+  });
+  window.addEventListener("resize", scheduleCanvasResize, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", scheduleCanvasResize, { passive: true });
+  }
 
   if ("ResizeObserver" in window) {
-    new ResizeObserver(resizeCanvas).observe(canvas);
+    state.resizeObserver = new ResizeObserver(resizeCanvas);
+    state.resizeObserver.observe(canvas);
   }
   renderGameState();
+  showRestoredProgress();
   resizeCanvas();
+  if (!prefersReducedMotion) {
+    state.animationFrame = window.requestAnimationFrame(animate);
+  }
 })();
