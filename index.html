@@ -27,10 +27,10 @@
           <div class="panel level-panel">
             <p class="eyebrow">YOUR JOURNEY</p>
             <h1 id="level-title">LEVEL 1 <span>—</span><br>BEGINNER<br>CIVILIZATION</h1>
-            <div class="level-progress" id="level-progress" aria-label="Level 1 of 5">
+            <div class="level-progress" id="level-progress" aria-label="Level 1 of 10">
               <span class="progress-fill" id="level-progress-fill"></span>
             </div>
-            <p class="muted small-copy">A new beginning, full of possibility.</p>
+            <p class="muted small-copy" id="level-meta">Easy · Collect 5 crystals</p>
           </div>
 
           <div class="panel score-panel">
@@ -55,7 +55,7 @@
               <span class="player-status-pill" id="player-motion-status">Idle</span>
             </div>
             <div class="player-detail-row"><span>Position</span><strong id="player-position">500, 500</strong></div>
-            <div class="player-detail-row"><span>Crystals found</span><strong id="crystal-count">0 / 6</strong></div>
+            <div class="player-detail-row"><span>Crystals found</span><strong id="crystal-count">0 / 25</strong></div>
             <div class="player-detail-row"><span>Selected object</span><strong id="selected-object-name">No crystal selected</strong></div>
           </div>
 
@@ -124,9 +124,9 @@
           <div class="panel action-panel">
             <p class="eyebrow">READY TO BEGIN?</p>
             <h2>Build a future<br>from the ground up.</h2>
-            <p class="muted action-copy">Take your first step into a world shaped by your choices.</p>
+            <p class="muted action-copy">Choose an unlocked level and gather its crystals.</p>
             <button class="button button-primary" id="start-button" type="button">
-              <span aria-hidden="true">▶</span> Start Game
+              <span aria-hidden="true">▶</span> Start Level
             </button>
             <button class="button button-secondary" id="restart-button" type="button">
               <span aria-hidden="true">↻</span> Restart Game
@@ -168,6 +168,9 @@
               <span class="challenge-status" id="challenge-status">READY</span>
             </div>
             <p class="challenge-goal" id="challenge-goal">Collect 5 crystals to complete this challenge.</p>
+            <button class="button button-secondary challenge-start-button" id="challenge-start-button" type="button">
+              Start Timed Challenge
+            </button>
             <div class="challenge-stats">
               <div><span>Time left</span><strong class="challenge-timer" id="challenge-timer">02:00</strong></div>
               <div><span>Crystals</span><strong id="challenge-progress-label">0 / 5</strong></div>
@@ -179,7 +182,7 @@
             <div class="challenge-progress" id="challenge-progress" role="progressbar" aria-label="Challenge crystal progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0">
               <span class="challenge-progress-fill" id="challenge-progress-fill"></span>
             </div>
-            <p class="challenge-message" id="challenge-message" aria-live="polite">Start Game to begin the timed challenge.</p>
+            <p class="challenge-message" id="challenge-message" aria-live="polite">Start a timed challenge when you are ready.</p>
             <div class="challenge-result" id="challenge-result" aria-live="polite" hidden>
               <p id="challenge-result-message"></p>
               <p>Challenge bonus: <strong id="challenge-final-score">0</strong> pts</p>
@@ -189,19 +192,27 @@
             </div>
           </section>
 
-          <div class="panel levels-panel">
+          <section class="panel levels-panel" aria-labelledby="levels-heading">
             <div class="panel-heading">
-              <h2>Level path</h2>
-              <span class="level-count" id="level-count">01 <span>/</span> 05</span>
+              <h2 id="levels-heading">Choose a level</h2>
+              <span class="level-count" id="level-count">01 <span>/</span> 10</span>
             </div>
-            <ol class="level-list" id="level-list" aria-label="Five-level progression"></ol>
-          </div>
+            <p class="level-notification" id="level-notification" aria-live="polite" hidden></p>
+            <ol class="level-list" id="level-list" aria-label="Ten game levels"></ol>
+            <div class="level-result" id="level-result" aria-live="polite" hidden>
+              <p class="level-victory-title" id="level-result-message"></p>
+              <p>Final score: <strong id="level-final-score">0</strong></p>
+              <p>Crystals collected: <strong id="level-collected-count">0</strong></p>
+              <button class="button button-primary" id="next-level-button" type="button" hidden>Next Level</button>
+              <button class="button button-secondary" id="replay-level-button" type="button">Replay Level</button>
+            </div>
+          </section>
           <p class="phase-note"><span aria-hidden="true">✧</span> More of your story is yet to unfold.</p>
         </aside>
       </section>
 
       <footer class="footer">
-        <span>MINI CIVILIZATION <span class="footer-separator">•</span> PHASE 6 AUDIO</span>
+        <span>MINI CIVILIZATION <span class="footer-separator">•</span> PHASE 7 PROGRESSION</span>
         <span>GROW AT YOUR OWN PACE <span aria-hidden="true">✦</span></span>
       </footer>
     </main>

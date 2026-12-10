@@ -13,6 +13,11 @@
   text-rendering: optimizeLegibility;
 }
 
+@keyframes level-reveal {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 * { box-sizing: border-box; }
 
 body {
@@ -236,16 +241,28 @@ button { font: inherit; }
 .levels-panel { padding: 15px 16px 11px; }
 .level-count { color: #bdcaad; font-size: 10px; font-weight: 600; }
 .level-count span { color: #708475; }
-.level-list { display: grid; gap: 0; margin: 12px 0 0; padding: 0; list-style: none; }
-.level-item { position: relative; min-height: 49px; display: grid; grid-template-columns: 23px 1fr auto; align-items: center; gap: 8px; }
-.level-item:not(:last-child)::after { position: absolute; top: 35px; left: 10px; width: 1px; height: 14px; background: rgba(173, 195, 165, 0.14); content: ""; }
+.level-list { display: grid; gap: 6px; max-height: 520px; overflow-y: auto; margin: 12px -4px 0 0; padding: 0 4px 0 0; list-style: none; }
+.level-item { position: relative; min-width: 0; }
+.level-card { width: 100%; min-height: 48px; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 7px; border: 1px solid rgba(200, 220, 187, 0.08); border-radius: 8px; background: rgba(9, 25, 20, 0.2); color: inherit; cursor: pointer; text-align: left; transition: background 180ms ease, border-color 180ms ease, transform 180ms ease, opacity 180ms ease; }
+.level-card:hover:not(:disabled) { transform: translateY(-1px); border-color: rgba(195, 214, 106, 0.32); background: rgba(195, 214, 106, 0.07); }
+.level-card:focus-visible { outline: 2px solid #e8f4a1; outline-offset: 2px; }
+.level-card:disabled { cursor: not-allowed; }
+.level-card[aria-current="step"] { border-color: rgba(195, 214, 106, 0.38); background: rgba(195, 214, 106, 0.1); }
 .level-node { width: 21px; height: 21px; display: grid; place-items: center; border: 1px solid rgba(195, 214, 106, 0.28); border-radius: 50%; color: var(--lime); font-size: 9px; }
 .level-item strong { color: #e3e8da; font-size: 9px; font-weight: 600; line-height: 1.3; }
 .level-item small { margin-top: 3px; color: #87998c; font-size: 8px; }
 .current-level .level-node { background: rgba(195, 214, 106, 0.14); }
 .level-state { color: var(--lime); font-size: 7px; font-weight: 700; letter-spacing: 0.08em; }
-.locked-level { opacity: 0.49; }
+.locked-level .level-card { opacity: 0.49; }
 .locked-level .level-node { border-color: rgba(173, 195, 165, 0.24); color: #a3b1a4; }
+.level-notification { margin: 12px 0 0; padding: 10px; border: 1px solid rgba(195, 214, 106, 0.28); border-radius: 8px; background: rgba(195, 214, 106, 0.08); color: #d7e89a; font-size: 9px; line-height: 1.45; animation: level-reveal 260ms ease both; }
+.level-result { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); animation: level-reveal 260ms ease both; }
+.level-result p { margin: 0 0 8px; color: #c3ccbd; font-size: 10px; }
+.level-result strong { color: var(--lime); }
+.level-result .button + .button { margin-top: 7px; }
+.level-victory-title { color: #e7edcc !important; font-size: 13px !important; font-weight: 700; }
+.level-notification[hidden], .level-result[hidden] { display: none; }
+.challenge-start-button { margin-top: 0; }
 .phase-note { display: flex; align-items: center; justify-content: center; gap: 7px; margin: 0; padding: 0 5px; color: #84988a; font-size: 9px; text-align: center; }
 .phase-note span { color: var(--lime); }
 .footer { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--border); color: #778a7d; font-size: 8px; font-weight: 600; letter-spacing: 0.1em; }
@@ -302,5 +319,5 @@ button { font: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
-  .challenge-timer.warning { animation: none; }
+  .challenge-timer.warning, .level-notification, .level-result { animation: none; }
 }

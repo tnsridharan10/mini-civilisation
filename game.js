@@ -38,6 +38,15 @@
   const retryChallengeButton = document.querySelector("#retry-challenge-button");
   const continueChallengeButton = document.querySelector("#continue-challenge-button");
   const challengePanel = document.querySelector(".challenge-panel");
+  const challengeStartButton = document.querySelector("#challenge-start-button");
+  const levelMeta = document.querySelector("#level-meta");
+  const levelNotification = document.querySelector("#level-notification");
+  const levelResult = document.querySelector("#level-result");
+  const levelResultMessage = document.querySelector("#level-result-message");
+  const levelFinalScore = document.querySelector("#level-final-score");
+  const levelCollectedCount = document.querySelector("#level-collected-count");
+  const nextLevelButton = document.querySelector("#next-level-button");
+  const replayLevelButton = document.querySelector("#replay-level-button");
   const musicToggle = document.querySelector("#music-toggle");
   const effectsToggle = document.querySelector("#effects-toggle");
   const musicToggleState = document.querySelector("#music-toggle-state");
@@ -61,11 +70,16 @@
   const audioSaveKey = "mini-civilization-audio";
   const initialResources = { food: 120, wood: 80, stone: 60 };
   const levels = [
-    { number: 1, title: "Beginner Civilization", lockedText: "Available now" },
-    { number: 2, title: "Growing Settlement", lockedText: "Complete Level 1 first" },
-    { number: 3, title: "Emerging Society", lockedText: "Locked" },
-    { number: 4, title: "Thriving Civilization", lockedText: "Locked" },
-    { number: 5, title: "Grand Civilization", lockedText: "Locked" }
+    { number: 1, title: "Beginner Civilization", difficulty: "Easy", target: 5 },
+    { number: 2, title: "Growing Settlement", difficulty: "Easy", target: 7 },
+    { number: 3, title: "Emerging Society", difficulty: "Normal", target: 9 },
+    { number: 4, title: "Thriving Civilization", difficulty: "Normal", target: 11 },
+    { number: 5, title: "Grand Civilization", difficulty: "Medium", target: 13 },
+    { number: 6, title: "Crystal Confluence", difficulty: "Medium", target: 15 },
+    { number: 7, title: "Geode Frontier", difficulty: "Hard", target: 18 },
+    { number: 8, title: "Prismatic Basin", difficulty: "Hard", target: 21 },
+    { number: 9, title: "Heart of the Valley", difficulty: "Expert", target: 23 },
+    { number: 10, title: "Geode Pantograph", difficulty: "Expert", target: 25 }
   ];
   const challenges = [
     { number: 1, target: 5, seconds: 120, bonus: 50 },
@@ -137,13 +151,23 @@
   const savedProgress = loadProgress();
   const audioSettings = loadAudioPreferences();
   const state = {
-    started: savedProgress.challenge.status === "active",
+    started: false,
     currentLevel: savedProgress.currentLevel,
     score: savedProgress.score,
     resources: savedProgress.resources,
     collectedCrystalIds: new Set(savedProgress.collectedCrystalIds),
     player: { ...savedProgress.player, facingX: 0, facingY: -1, isMoving: false },
     challenge: { ...savedProgress.challenge, completedChallengeIds: new Set(savedProgress.challenge.completedChallengeIds), timerId: 0, remainingSeconds: 0 },
+    levelProgress: {
+      unlockedLevel: savedProgress.levelProgress.unlockedLevel,
+      completedLevelIds: new Set(savedProgress.levelProgress.completedLevelIds),
+      highScores: { ...savedProgress.levelProgress.highScores },
+      runs: new Map(Object.entries(savedProgress.levelProgress.runs).map(([number, run]) => [
+        Number(number),
+        { ...run, collectedCrystalIds: new Set(run.collectedCrystalIds) }
+      ]))
+    },
+    levelRun: null,
     keysDown: new Set(),
     selectedCrystalId: null,
     selectedObjectName: "",
@@ -155,6 +179,19 @@
     resizeObserver: null,
     resizeTimeout: 0
   };
+  state.levelRun = state.levelProgress.runs.get(state.currentLevel) || {
+    runNumber: 0,
+    collectedCrystalIds: new Set(),
+    status: "ready",
+    startScore: state.score,
+    finalScore: 0
+  };
+  state.levelProgress.runs.set(state.currentLevel, state.levelRun);
+  if (savedProgress.challenge.status === "active" && state.levelRun.status === "ready") {
+    state.levelRun.status = "active";
+    state.levelRun.startScore = state.score;
+  }
+  state.started = state.levelRun.status === "active";
   let audioContext = null;
   let masterGain = null;
   let musicGain = null;
@@ -218,6 +255,135 @@
     }
   }
 
+  function createLegacyLevelProgress(currentLevel, score, collectedCrystalIds) {
+    const completedLevelIds = Array.from(
+      { length: Math.max(0, currentLevel - 1) },
+      (_, index) => index + 1
+    );
+    if (collectedCrystalIds.length >= levels[0].target && !completedLevelIds.includes(1)) {
+      completedLevelIds.push(1);
+    }
+
+    const runs = {};
+    completedLevelIds.forEach((number) => {
+      runs[number] = {
+        runNumber: 0,
+        collectedCrystalIds: [],
+        status: "complete",
+        startScore: score,
+        finalScore: 0
+      };
+    });
+    const levelOneComplete = completedLevelIds.includes(1);
+    runs[1] = {
+      runNumber: 0,
+      collectedCrystalIds: currentLevel === 1 ? collectedCrystalIds : [],
+      status: levelOneComplete ? "complete" : "ready",
+      startScore: score,
+      finalScore: levelOneComplete ? score : 0
+    };
+
+    const highScores = {};
+    levels.forEach((level) => {
+      highScores[level.number] = level.number === 1 && levelOneComplete ? score : 0;
+    });
+
+    return {
+      unlockedLevel: Math.min(
+        levels.length,
+        Math.max(currentLevel, levelOneComplete ? 2 : 1)
+      ),
+      completedLevelIds,
+      highScores,
+      runs
+    };
+  }
+
+  function isValidLevelProgress(progress, knownCrystalIds) {
+    if (
+      !progress ||
+      !Number.isInteger(progress.unlockedLevel) ||
+      progress.unlockedLevel < 1 ||
+      progress.unlockedLevel > levels.length ||
+      !Array.isArray(progress.completedLevelIds) ||
+      !progress.highScores ||
+      typeof progress.highScores !== "object" ||
+      !progress.runs ||
+      typeof progress.runs !== "object"
+    ) {
+      return false;
+    }
+
+    const validCompleted = progress.completedLevelIds.every((number) =>
+      Number.isInteger(number) && number >= 1 && number <= levels.length
+    );
+    const validScores = Object.entries(progress.highScores).every(([number, score]) =>
+      Number.isInteger(Number(number)) &&
+      Number(number) >= 1 &&
+      Number(number) <= levels.length &&
+      Number.isSafeInteger(score) &&
+      score >= 0
+    );
+    const validRuns = Object.entries(progress.runs).every(([number, run]) =>
+      Number.isInteger(Number(number)) &&
+      Number(number) >= 1 &&
+      Number(number) <= levels.length &&
+      run &&
+      Number.isSafeInteger(run.runNumber) &&
+      run.runNumber >= 0 &&
+      Array.isArray(run.collectedCrystalIds) &&
+      run.collectedCrystalIds.every((id) => knownCrystalIds.has(id)) &&
+      ["ready", "active", "complete"].includes(run.status) &&
+      Number.isSafeInteger(run.startScore) &&
+      run.startScore >= 0 &&
+      Number.isSafeInteger(run.finalScore) &&
+      run.finalScore >= 0
+    );
+
+    return validCompleted && validScores && validRuns;
+  }
+
+  function normalizeLevelProgress(progress, saved, knownCrystalIds, collectedCrystalIds) {
+    if (!progress || !isValidLevelProgress(progress, knownCrystalIds)) {
+      if (progress) console.warn("Ignoring invalid level progression data.");
+      return createLegacyLevelProgress(saved.currentLevel, saved.score, collectedCrystalIds);
+    }
+
+    const completedLevelIds = Array.from(new Set(progress.completedLevelIds));
+    const unlockedLevel = Math.min(
+      levels.length,
+      Math.max(progress.unlockedLevel, ...completedLevelIds.map((number) => number + 1))
+    );
+    const highScores = {};
+    levels.forEach((level) => {
+      highScores[level.number] = progress.highScores[level.number] || 0;
+    });
+    const runs = {};
+    Object.entries(progress.runs).forEach(([number, run]) => {
+      runs[number] = {
+        runNumber: run.runNumber,
+        collectedCrystalIds: Array.from(new Set(run.collectedCrystalIds)),
+        status: run.status,
+        startScore: run.startScore,
+        finalScore: run.finalScore
+      };
+    });
+
+    completedLevelIds.forEach((number) => {
+      if (!runs[number]) {
+        runs[number] = {
+          runNumber: 0,
+          collectedCrystalIds: [],
+          status: "complete",
+          startScore: saved.score,
+          finalScore: 0
+        };
+      }
+    });
+
+    return { unlockedLevel, completedLevelIds, highScores, runs };
+  }
+
   function defaultProgress() {
     return {
       currentLevel: 1,
@@ -225,6 +391,7 @@
       resources: { ...initialResources },
       collectedCrystalIds: [],
       player: { ...initialPlayerPosition },
+      levelProgress: createLegacyLevelProgress(1, 0, []),
       challenge: {
         currentIndex: 0,
         status: "ready",
@@ -295,6 +462,15 @@
     }
 
     const knownCrystalIds = new Set(crystalDefinitions.map((crystal) => crystal.id));
+    const collectedCrystalIds = Array.from(new Set(
+      saved.collectedCrystalIds.filter((id) => knownCrystalIds.has(id))
+    ));
+    const levelProgress = normalizeLevelProgress(
+      saved.levelProgress,
+      saved,
+      knownCrystalIds,
+      collectedCrystalIds
+    );
     const savedChallenge = saved.challenge || defaultProgress().challenge;
     const challenge = {
       currentIndex: savedChallenge.currentIndex,
@@ -310,13 +486,14 @@
     }
 
     return {
-      currentLevel: saved.currentLevel,
+      currentLevel: Math.min(saved.currentLevel, levelProgress.unlockedLevel),
       score: saved.score,
       resources: Object.fromEntries(
         Object.keys(initialResources).map((resource) => [resource, saved.resources[resource]])
       ),
-      collectedCrystalIds: Array.from(new Set(saved.collectedCrystalIds.filter((id) => knownCrystalIds.has(id)))),
+      collectedCrystalIds,
       player: saved.player ? { x: saved.player.x, y: saved.player.y } : { ...initialPlayerPosition },
+      levelProgress,
       challenge
     };
   }
@@ -328,6 +505,21 @@
       resources: state.resources,
       collectedCrystalIds: Array.from(state.collectedCrystalIds),
       player: { x: state.player.x, y: state.player.y },
+      levelProgress: {
+        unlockedLevel: state.levelProgress.unlockedLevel,
+        completedLevelIds: Array.from(state.levelProgress.completedLevelIds),
+        highScores: state.levelProgress.highScores,
+        runs: Object.fromEntries(Array.from(state.levelProgress.runs, ([number, run]) => [
+          number,
+          {
+            runNumber: run.runNumber,
+            collectedCrystalIds: Array.from(run.collectedCrystalIds),
+            status: run.status,
+            startScore: run.startScore,
+            finalScore: run.finalScore
+          }
+        ]))
+      },
       challenge: {
         currentIndex: state.challenge.currentIndex,
         status: state.challenge.status,
@@ -345,8 +537,27 @@
     }
   }
 
+  function getCurrentLevel() {
+    return levels.find((level) => level.number === state.currentLevel);
+  }
+
+  function renderLevelResult() {
+    const level = getCurrentLevel();
+    const run = state.levelRun;
+    const isComplete = run.status === "complete";
+    levelResult.hidden = !isComplete;
+    if (!isComplete) return;
+
+    levelResultMessage.textContent = `${level.title} complete!`;
+    levelFinalScore.textContent = String(run.finalScore);
+    levelCollectedCount.textContent = String(run.collectedCrystalIds.size);
+    const hasNextLevel = state.currentLevel < levels.length &&
+      state.levelProgress.unlockedLevel > state.currentLevel;
+    nextLevelButton.hidden = !hasNextLevel;
+  }
+
   function renderLevelTitle() {
-    const level = levels.find((entry) => entry.number === state.currentLevel);
+    const level = getCurrentLevel();
     if (!level) return;
 
     const titleWords = level.title.toUpperCase().split(" ");
@@ -360,9 +571,10 @@
       document.createElement("br"),
       document.createTextNode(titleWords.slice(1).join(" "))
     );
+    levelMeta.textContent = `${level.difficulty} · Collect ${level.target} crystals · Highest score ${state.levelProgress.highScores[level.number]}`;
     currentLevelLabel.textContent = `●  LEVEL ${level.number}`;
     levelProgress.setAttribute("aria-label", `Level ${level.number} of ${levels.length}`);
-    levelProgressFill.style.width = `${(state.currentLevel / levels.length) * 100}%`;
+    levelProgressFill.style.width = `${(state.levelProgress.completedLevelIds.size / levels.length) * 100}%`;
     const separator = document.createElement("span");
     separator.textContent = "/";
     levelCount.replaceChildren(
@@ -370,40 +582,60 @@
       separator,
       document.createTextNode(` ${String(levels.length).padStart(2, "0")}`)
     );
+    startButton.disabled = state.levelRun.status === "complete" ||
+      (state.levelRun.status === "active" && state.started);
+    startButton.innerHTML = state.levelRun.status === "active"
+      ? `<span aria-hidden="true">▶</span> ${state.started ? "Level in Progress" : "Resume Level"}`
+      : '<span aria-hidden="true">▶</span> Start Level';
+    levelResult.hidden = state.levelRun.status !== "complete";
+    renderLevelResult();
   }
 
   function renderLevelPath() {
     const items = levels.map((level) => {
       const isCurrent = level.number === state.currentLevel;
-      const isCompleted = level.number < state.currentLevel;
+      const isCompleted = state.levelProgress.completedLevelIds.has(level.number);
+      const isUnlocked = level.number <= state.levelProgress.unlockedLevel;
       const item = document.createElement("li");
-      item.className = `level-item${isCurrent ? " current-level" : ""}${isCompleted ? " completed-level" : ""}${!isCurrent && !isCompleted ? " locked-level" : ""}`;
+      item.className = `level-item${isCurrent ? " current-level" : ""}${isCompleted ? " completed-level" : ""}${!isUnlocked ? " locked-level" : ""}`;
+
+      const card = document.createElement("button");
+      card.className = "level-card";
+      card.type = "button";
+      card.disabled = !isUnlocked;
+      card.dataset.level = String(level.number);
+      card.setAttribute("aria-label", `Level ${level.number}, ${level.title}, ${level.difficulty}, collect ${level.target} crystals, ${isCompleted ? "completed" : isUnlocked ? "unlocked" : "locked"}, highest score ${state.levelProgress.highScores[level.number]}`);
+      if (isCurrent) card.setAttribute("aria-current", "step");
 
       const node = document.createElement("span");
       node.className = "level-node";
-      node.textContent = String(level.number);
+      node.textContent = isCompleted ? "✓" : String(level.number);
 
       const details = document.createElement("span");
       const title = document.createElement("strong");
       title.textContent = level.title;
       const description = document.createElement("small");
-      description.textContent = isCurrent ? "Available now" : isCompleted ? "Completed" : level.lockedText;
+      description.textContent = `${level.difficulty} · Target ${level.target} · Best ${state.levelProgress.highScores[level.number]}`;
       details.append(title, description);
 
       const status = document.createElement("span");
-      if (isCurrent) {
-        status.className = "level-state";
-        status.textContent = "NOW";
+      if (!isUnlocked) {
+        status.className = "level-lock";
+        status.setAttribute("aria-label", "Locked");
+        status.textContent = "🔒";
       } else if (isCompleted) {
         status.className = "level-state";
         status.textContent = "DONE";
+      } else if (isCurrent) {
+        status.className = "level-state";
+        status.textContent = "NOW";
       } else {
-        status.className = "level-lock";
-        status.setAttribute("aria-label", "Locked");
-        status.textContent = "⌑";
+        status.className = "level-state";
+        status.textContent = "OPEN";
       }
 
-      item.append(node, details, status);
+      card.append(node, details, status);
+      item.append(card);
       return item;
     });
 
@@ -417,6 +649,7 @@
     });
     renderLevelTitle();
     renderLevelPath();
+    renderLevelResult();
     renderPlayerStatus();
     renderInventory();
     renderChallenge();
@@ -713,7 +946,7 @@
     } else if (collected >= challenge.target) {
       challengeMessage.textContent = "Your saved discoveries meet this target. Start to claim the reward.";
     } else {
-      challengeMessage.textContent = "Start Game to begin the timed crystal challenge.";
+      challengeMessage.textContent = "Start a timed challenge when you are ready.";
     }
 
     const hasResult = ["success", "expired", "complete"].includes(state.challenge.status);
@@ -729,20 +962,15 @@
     challengeFinalScore.textContent = String(state.challenge.lastResultScore);
     challengeTotalScore.textContent = String(state.score);
 
-    const isReady = state.challenge.status === "ready";
-    startButton.disabled = !isReady;
-    if (isReady) {
-      startButton.innerHTML = `<span aria-hidden="true">▶</span> ${challenge.number === 1 ? "Start Game" : "Start Challenge"}`;
-      startButton.removeAttribute("aria-label");
-    } else {
-      const startLabel = state.challenge.status === "active"
-        ? "Challenge in Progress"
-        : state.challenge.status === "expired"
-          ? "Challenge Time Up"
-          : "Challenge Complete";
-      startButton.innerHTML = `<span aria-hidden="true">✓</span> ${startLabel}`;
-      startButton.setAttribute("aria-label", startLabel);
-    }
+    challengeStartButton.disabled = state.challenge.status !== "ready" ||
+      state.levelRun.status === "complete";
+    challengeStartButton.textContent = state.challenge.status === "active"
+      ? "Challenge in Progress"
+      : state.challenge.status === "expired"
+        ? "Challenge Time Up"
+        : state.challenge.status === "complete"
+          ? "All Challenges Complete"
+          : "Start Timed Challenge";
   }
 
   function clearChallengeTimer() {
@@ -769,7 +997,6 @@
     state.challenge.lastResultScore = challenge.bonus;
     state.score += challenge.bonus;
     state.challenge.status = challenge.number === challenges.length ? "complete" : "success";
-    state.started = false;
     if (state.challenge.status === "complete") stopMusic();
     saveProgress();
     renderGameState();
@@ -787,8 +1014,7 @@
     state.challenge.deadline = 0;
     state.challenge.remainingSeconds = 0;
     state.challenge.lastResultScore = 0;
-    state.started = false;
-    stopMusic();
+    if (!state.started) stopMusic();
     saveProgress();
     renderChallenge();
     settlementStatus.textContent = "Challenge time is up — your progress is saved";
@@ -828,6 +1054,7 @@
   function beginChallenge() {
     const challenge = challenges[state.challenge.currentIndex];
     if (!challenge) return;
+    if (!startLevelRun()) return;
 
     clearChallengeTimer();
     state.challenge.status = "active";
@@ -1016,7 +1243,7 @@
   }
 
   function drawCrystal(crystal, time) {
-    if (state.collectedCrystalIds.has(crystal.id)) return;
+    if (state.levelRun.collectedCrystalIds.has(crystal.id)) return;
 
     const bob = Math.sin(time / 700 + crystal.phase) * 2.2;
     const pulse = 0.7 + Math.sin(time / 500 + crystal.phase) * 0.3;
@@ -1269,6 +1496,12 @@
   }
 
   function updatePlayer(deltaSeconds) {
+    if (!state.started) {
+      state.player.isMoving = false;
+      renderPlayerStatus();
+      return;
+    }
+
     const horizontal =
       (state.keysDown.has("ArrowRight") || state.keysDown.has("KeyD") ? 1 : 0) -
       (state.keysDown.has("ArrowLeft") || state.keysDown.has("KeyA") ? 1 : 0);
@@ -1351,9 +1584,91 @@
     state.animationFrame = window.requestAnimationFrame(animate);
   }
 
-  function startGame() {
-    if (state.challenge.status !== "ready") return;
-    beginChallenge();
+  function selectLevel(number) {
+    if (!Number.isInteger(number) || number < 1 || number > state.levelProgress.unlockedLevel) return;
+    state.started = false;
+    state.keysDown.clear();
+    state.currentLevel = number;
+    state.levelRun = state.levelProgress.runs.get(number) || {
+      runNumber: 0,
+      collectedCrystalIds: new Set(),
+      status: "ready",
+      startScore: state.score,
+      finalScore: 0
+    };
+    state.levelProgress.runs.set(number, state.levelRun);
+    levelNotification.hidden = true;
+    state.selectedCrystalId = null;
+    state.selectedObjectName = "";
+    saveProgress();
+    renderGameState();
+    drawWorld(state.lastTime);
+  }
+
+  function startLevelRun() {
+    if (state.levelRun.status === "complete") return false;
+    if (state.levelRun.status !== "active") {
+      state.levelRun.runNumber += 1;
+      state.levelRun.collectedCrystalIds = new Set();
+      state.levelRun.startScore = state.score;
+      state.levelRun.finalScore = 0;
+      state.levelRun.status = "active";
+    }
+    state.started = true;
+    saveProgress();
+    renderGameState();
+    drawWorld(state.lastTime);
+    return true;
+  }
+
+  function startLevel() {
+    if (!startLevelRun()) return;
+    const level = getCurrentLevel();
+    settlementStatus.textContent = `Level ${level.number} started — collect ${level.target} crystals`;
+    worldStatus.textContent = `${level.title}: collect ${level.target} crystals to complete the level`;
+    handleAudioGesture();
+  }
+
+  function completeLevel() {
+    const level = getCurrentLevel();
+    if (state.levelRun.status !== "active" || state.levelRun.collectedCrystalIds.size < level.target) return;
+
+    const finalScore = Math.max(0, state.score - state.levelRun.startScore);
+    state.levelRun.status = "complete";
+    state.levelRun.finalScore = finalScore;
+    state.levelProgress.completedLevelIds.add(level.number);
+    state.levelProgress.highScores[level.number] = Math.max(
+      state.levelProgress.highScores[level.number] || 0,
+      finalScore
+    );
+    state.started = false;
+    state.keysDown.clear();
+
+    const unlockedNext = level.number < levels.length &&
+      state.levelProgress.unlockedLevel === level.number;
+    if (unlockedNext) state.levelProgress.unlockedLevel = level.number + 1;
+
+    playSound("level");
+    levelNotification.hidden = false;
+    levelNotification.textContent = unlockedNext
+      ? `Level ${level.number + 1} unlocked! ${levels[level.number].title} is ready.`
+      : `Level ${level.number} complete! Your progress has been saved.`;
+    settlementStatus.textContent = `${level.title} complete! Final score: ${finalScore}`;
+    worldStatus.textContent = `Victory! ${level.target} crystals collected`;
+    saveProgress();
+    renderGameState();
+    if (state.challenge.status !== "active") stopMusic();
+  }
+
+  function restartLevel() {
+    state.levelRun.status = "ready";
+    state.levelRun.collectedCrystalIds = new Set();
+    state.levelRun.finalScore = 0;
+    state.started = false;
+    state.keysDown.clear();
+    levelNotification.hidden = true;
+    saveProgress();
+    startLevel();
   }
 
   function restartGame() {
@@ -1368,6 +1683,7 @@
       state.challenge.lastResultScore = 0;
     }
     saveProgress();
+    renderGameState();
     renderChallenge();
     settlementStatus.textContent = "Progress saved — ready to explore";
     worldStatus.textContent = "Your score, crystals and challenge progress are saved";
@@ -1379,6 +1695,7 @@
     const x = ((event.clientX - bounds.left) / bounds.width) * world.width;
     const y = ((event.clientY - bounds.top) / bounds.height) * world.height;
     return crystalDefinitions.find((crystal) =>
+      !state.levelRun.collectedCrystalIds.has(crystal.id) &&
       Math.hypot(crystal.x - x, crystal.y - y) <= crystal.size * 1.5 + 8
     );
   }
@@ -1396,6 +1713,11 @@
   }
 
   function handleCanvasClick(event) {
+    if (!state.started || state.levelRun.status !== "active") {
+      worldStatus.textContent = "Select an unlocked level and start it before collecting crystals";
+      return;
+    }
+
     const crystal = crystalAtEvent(event);
     if (!crystal) {
       worldStatus.textContent = "Click a glowing crystal to collect it";
@@ -1407,12 +1729,13 @@
 
     state.selectedCrystalId = crystal.id;
     state.selectedObjectName = crystal.name;
-    if (state.collectedCrystalIds.has(crystal.id)) {
+    if (state.levelRun.collectedCrystalIds.has(crystal.id)) {
       renderPlayerStatus();
-      worldStatus.textContent = `${crystal.name} was already discovered`;
+      worldStatus.textContent = `${crystal.name} was already collected in this level`;
       return;
     }
 
+    state.levelRun.collectedCrystalIds.add(crystal.id);
     state.collectedCrystalIds.add(crystal.id);
     state.score += crystal.reward;
     playSound("crystal", type);
@@ -1430,11 +1753,26 @@
     settlementStatus.textContent = message;
     worldStatus.textContent = message;
     checkChallengeProgress();
+    completeLevel();
     drawWorld(state.lastTime);
   }
 
-  startButton.addEventListener("click", startGame);
+  startButton.addEventListener("click", startLevel);
+  challengeStartButton.addEventListener("click", beginChallenge);
   restartButton.addEventListener("click", restartGame);
+  levelList.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const card = event.target.closest("button[data-level]");
+    if (!card || card.disabled) return;
+    selectLevel(Number(card.dataset.level));
+  });
+  nextLevelButton.addEventListener("click", () => {
+    if (state.currentLevel < state.levelProgress.unlockedLevel) {
+      selectLevel(state.currentLevel + 1);
+      startLevel();
+    }
+  });
+  replayLevelButton.addEventListener("click", restartLevel);
   retryChallengeButton.addEventListener("click", retryChallenge);
   continueChallengeButton.addEventListener("click", continueChallenge);
   musicToggle.addEventListener("click", () => {
