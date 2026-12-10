@@ -109,16 +109,28 @@
   const achievementList = document.querySelector("#achievement-list");
   const rewardToastContainer = document.querySelector("#reward-toast-container");
   const profileAvatar = document.querySelector("#profile-avatar");
+  const gamePlayerAvatar = document.querySelector("#game-player-avatar");
+  const gamePlayerName = document.querySelector("#game-player-name");
   const playerNameInput = document.querySelector("#player-name-input");
   const avatarPicker = document.querySelector("#avatar-picker");
   const profileSaveStatus = document.querySelector("#profile-save-status");
   const profileCurrentLevel = document.querySelector("#profile-current-level");
   const profileTotalScore = document.querySelector("#profile-total-score");
   const profileCrystalCount = document.querySelector("#profile-crystal-count");
+  const profileCompletedLevels = document.querySelector("#profile-completed-levels");
   const profileMissionCount = document.querySelector("#profile-mission-count");
   const profileAchievementCount = document.querySelector("#profile-achievement-count");
   const profilePuzzleCount = document.querySelector("#profile-puzzle-count");
   const profileResetButton = document.querySelector("#profile-reset-button");
+  const editProfileButton = document.querySelector("#edit-profile-button");
+  const profileCustomization = document.querySelector("#profile-customization");
+  const saveProfileButton = document.querySelector("#save-profile-button");
+  const backToGameButton = document.querySelector("#back-to-game-button");
+  const characterAppearance = document.querySelector("#character-appearance");
+  const characterOutfit = document.querySelector("#character-outfit");
+  const characterColor = document.querySelector("#character-color");
+  const characterAccessory = document.querySelector("#character-accessory");
+  const characterEffect = document.querySelector("#character-effect");
   const levelPerformanceList = document.querySelector("#level-performance-list");
   const crystalRecordList = document.querySelector("#crystal-record-list");
   const scoreChartLine = document.querySelector("#score-chart-line");
@@ -524,6 +536,12 @@
     { id: "ruby", label: "Ruby", glyph: "♥", color: "#ec5366" },
     { id: "star", label: "Star", glyph: "★", color: "#d9c2ff" }
   ];
+  const customizationChoices = {
+    appearance: ["explorer", "sprite", "guardian"],
+    outfit: ["trailblazer", "royal", "frostbound"],
+    accessory: ["none", "crown", "goggles", "leaf"],
+    effect: ["none", "sparkles", "aura"]
+  };
   const challengeStatuses = ["ready", "active", "success", "expired", "complete"];
   const crystalTypes = [
     { id: "ruby", name: "Ruby Crystal", description: "A vivid red gem from warm, iron-rich stone.", rarity: "Uncommon", points: 10, bonus: 2, color: "#ec5366" },
@@ -1199,7 +1217,15 @@
   }
 
   function defaultPlayerProfile() {
-    return { username: "Explorer", avatarId: "amethyst" };
+    return {
+      username: "Explorer",
+      avatarId: "amethyst",
+      appearance: "explorer",
+      characterColor: "#5373a0",
+      outfit: "trailblazer",
+      accessory: "none",
+      effect: "none"
+    };
   }
 
   function normalizePlayerProfile(profile) {
@@ -1208,9 +1234,27 @@
       ? profile.username.trim().slice(0, 24)
       : "";
     const avatar = profileAvatars.find((option) => option.id === profile.avatarId);
+    const defaults = defaultPlayerProfile();
+    const characterColor = typeof profile.characterColor === "string" &&
+      /^#[0-9a-f]{6}$/i.test(profile.characterColor)
+      ? profile.characterColor.toLowerCase()
+      : defaults.characterColor;
     return {
       username: username || "Explorer",
-      avatarId: avatar ? avatar.id : "amethyst"
+      avatarId: avatar ? avatar.id : defaults.avatarId,
+      appearance: customizationChoices.appearance.includes(profile.appearance)
+        ? profile.appearance
+        : defaults.appearance,
+      characterColor,
+      outfit: customizationChoices.outfit.includes(profile.outfit)
+        ? profile.outfit
+        : defaults.outfit,
+      accessory: customizationChoices.accessory.includes(profile.accessory)
+        ? profile.accessory
+        : defaults.accessory,
+      effect: customizationChoices.effect.includes(profile.effect)
+        ? profile.effect
+        : defaults.effect
     };
   }
 
@@ -1793,23 +1837,32 @@
     }));
   }
 
-  function renderPlayerDashboard() {
+  function renderPlayerDashboard(saveStatus = "Profile saved automatically") {
     const avatar = profileAvatars.find((option) => option.id === state.playerProfile.avatarId) ||
       profileAvatars[0];
+    const displayName = state.playerProfile.username.trim() || "Explorer";
     profileAvatar.textContent = avatar.glyph;
     profileAvatar.style.color = avatar.color;
     profileAvatar.style.borderColor = avatar.color;
     profileAvatar.style.background = `radial-gradient(circle, ${avatar.color}35, rgba(31, 52, 45, 0.8))`;
-    profileAvatar.setAttribute("aria-label", `${state.playerProfile.username}'s ${avatar.label} avatar`);
+    profileAvatar.setAttribute("aria-label", `${displayName}'s ${avatar.label} avatar`);
+    gamePlayerAvatar.textContent = avatar.glyph;
+    gamePlayerAvatar.style.color = avatar.color;
+    gamePlayerName.textContent = displayName;
     if (playerNameInput.value !== state.playerProfile.username) {
       playerNameInput.value = state.playerProfile.username;
     }
+    characterAppearance.value = state.playerProfile.appearance;
+    characterOutfit.value = state.playerProfile.outfit;
+    characterColor.value = state.playerProfile.characterColor;
+    characterAccessory.value = state.playerProfile.accessory;
+    characterEffect.value = state.playerProfile.effect;
     avatarPicker.querySelectorAll("button[data-avatar]").forEach((button) => {
       const selected = button.dataset.avatar === state.playerProfile.avatarId;
       button.setAttribute("aria-pressed", String(selected));
       button.classList.toggle("selected", selected);
     });
-    profileSaveStatus.textContent = "Profile saved automatically";
+    profileSaveStatus.textContent = saveStatus;
 
     profileCurrentLevel.textContent = `Level ${state.currentLevel}`;
     profileTotalScore.textContent = String(state.score);
@@ -1819,6 +1872,7 @@
     profilePuzzleCount.textContent = String(state.achievementProgress.puzzlesCompleted);
 
     const completedLevels = state.levelProgress.completedLevelIds.size;
+    profileCompletedLevels.textContent = `${completedLevels} / ${levels.length}`;
     const bestLevel = Array.from(state.levelProgress.completedLevelIds).reduce(
       (best, number) => state.levelProgress.highScores[number] >
         (best ? state.levelProgress.highScores[best] : -1)
@@ -3426,11 +3480,38 @@
   }
 
   function drawPlayer(time) {
+    const profile = state.playerProfile;
+    const avatar = profileAvatars.find((option) => option.id === profile.avatarId) || profileAvatars[0];
+    const outfitAccent = profile.outfit === "royal"
+      ? "#f4ce69"
+      : profile.outfit === "frostbound"
+        ? "#a9eaff"
+        : "#c99f62";
     const bob = prefersReducedMotion
       ? 0
       : (state.player.isMoving ? Math.sin(time / 65) * 2 : Math.sin(time / 420) * 1.1);
     context.save();
     context.translate(state.player.x, state.player.y + bob);
+
+    if (profile.effect === "aura") {
+      context.strokeStyle = `${avatar.color}99`;
+      context.lineWidth = 2;
+      context.shadowColor = avatar.color;
+      context.shadowBlur = 12;
+      context.beginPath();
+      context.arc(0, -3, 24, 0, Math.PI * 2);
+      context.stroke();
+      context.shadowBlur = 0;
+    } else if (profile.effect === "sparkles") {
+      const rotation = prefersReducedMotion ? 0 : time / 900;
+      context.fillStyle = avatar.color;
+      for (let index = 0; index < 4; index += 1) {
+        const angle = rotation + (Math.PI * 2 * index) / 4;
+        context.beginPath();
+        context.arc(Math.cos(angle) * 20, -3 + Math.sin(angle) * 20, 1.7, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
 
     if (hasActivePowerUp("shield")) {
       const pulse = 0.72 + Math.sin(time / 150) * 0.12;
@@ -3452,18 +3533,56 @@
     context.fillStyle = "#493b52";
     roundedRect(-8, 3, 5, 11, 2, "#493b52");
     roundedRect(3, 3, 5, 11, 2, "#493b52");
-    context.fillStyle = "#5373a0";
+    if (profile.appearance === "sprite") {
+      context.fillStyle = profile.characterColor;
+      context.beginPath();
+      context.moveTo(-7, -12);
+      context.lineTo(-13, -17);
+      context.lineTo(-6, -18);
+      context.moveTo(7, -12);
+      context.lineTo(13, -17);
+      context.lineTo(6, -18);
+      context.fill();
+    }
+    context.fillStyle = profile.characterColor;
     context.beginPath();
-    context.ellipse(0, -1, 11, 13, 0, 0, Math.PI * 2);
+    context.ellipse(0, -1, profile.appearance === "guardian" ? 13 : 11, 13, 0, 0, Math.PI * 2);
     context.fill();
+
+    if (profile.appearance === "guardian") {
+      roundedRect(-15, -7, 6, 8, 2, outfitAccent);
+      roundedRect(9, -7, 6, 8, 2, outfitAccent);
+    }
+    if (profile.outfit === "trailblazer") {
+      roundedRect(-7, 1, 14, 2.5, 1, outfitAccent);
+    } else if (profile.outfit === "royal") {
+      context.fillStyle = outfitAccent;
+      context.beginPath();
+      context.moveTo(-9, -7);
+      context.lineTo(0, -3);
+      context.lineTo(9, -7);
+      context.lineTo(7, 1);
+      context.lineTo(-7, 1);
+      context.closePath();
+      context.fill();
+    } else {
+      roundedRect(-8, -9, 16, 4, 2, outfitAccent);
+      context.fillStyle = `${outfitAccent}99`;
+      context.beginPath();
+      context.moveTo(-9, 3);
+      context.lineTo(0, 9);
+      context.lineTo(9, 3);
+      context.closePath();
+      context.fill();
+    }
 
     context.fillStyle = "#e8c69f";
     context.beginPath();
-    context.arc(0, -13, 6, 0, Math.PI * 2);
+    context.arc(0, -13, profile.appearance === "sprite" ? 7 : 6, 0, Math.PI * 2);
     context.fill();
-    context.fillStyle = "#43374a";
+    context.fillStyle = profile.appearance === "guardian" ? "#8795a7" : "#43374a";
     context.beginPath();
-    context.arc(0, -15, 6.5, Math.PI, Math.PI * 2);
+    context.arc(0, -15, profile.appearance === "sprite" ? 7.5 : 6.5, Math.PI, Math.PI * 2);
     context.fill();
 
     const facingX = state.player.facingX;
@@ -3472,6 +3591,56 @@
     context.beginPath();
     context.arc(facingX * 5, -13 + facingY * 4, 1.4, 0, Math.PI * 2);
     context.fill();
+
+    if (profile.appearance === "guardian") {
+      context.strokeStyle = "#d4e0ea";
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.moveTo(-5, -17);
+      context.lineTo(5, -17);
+      context.stroke();
+    }
+    if (profile.accessory === "crown") {
+      context.fillStyle = "#f4ce69";
+      context.beginPath();
+      context.moveTo(-6, -21);
+      context.lineTo(-6, -26);
+      context.lineTo(-2, -23);
+      context.lineTo(0, -27);
+      context.lineTo(2, -23);
+      context.lineTo(6, -26);
+      context.lineTo(6, -21);
+      context.closePath();
+      context.fill();
+    } else if (profile.accessory === "goggles") {
+      context.strokeStyle = "#d8c495";
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.arc(-3, -13, 2.6, 0, Math.PI * 2);
+      context.arc(3, -13, 2.6, 0, Math.PI * 2);
+      context.moveTo(-5.5, -13);
+      context.lineTo(-7, -14);
+      context.moveTo(5.5, -13);
+      context.lineTo(7, -14);
+      context.stroke();
+    } else if (profile.accessory === "leaf") {
+      context.fillStyle = "#83b66b";
+      context.beginPath();
+      context.ellipse(7, -17, 3, 5, -0.6, 0, Math.PI * 2);
+      context.fill();
+      context.strokeStyle = "#d3e6a3";
+      context.lineWidth = 0.8;
+      context.beginPath();
+      context.moveTo(6, -14);
+      context.lineTo(8, -19);
+      context.stroke();
+    }
+
+    context.fillStyle = "#fff0bc";
+    context.font = "9px serif";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(avatar.glyph, 0, -2);
     context.restore();
   }
 
@@ -4775,6 +4944,33 @@
     saveProgress();
     renderPlayerDashboard();
   });
+  function saveCustomizationChanges(saveStatus = "Profile saved automatically") {
+    state.playerProfile.appearance = characterAppearance.value;
+    state.playerProfile.outfit = characterOutfit.value;
+    state.playerProfile.characterColor = characterColor.value;
+    state.playerProfile.accessory = characterAccessory.value;
+    state.playerProfile.effect = characterEffect.value;
+    saveProgress();
+    renderPlayerDashboard(saveStatus);
+  }
+  [characterAppearance, characterOutfit, characterColor, characterAccessory, characterEffect]
+    .forEach((control) => control.addEventListener("input", () => saveCustomizationChanges()));
+  editProfileButton.addEventListener("click", () => {
+    profileCustomization.open = true;
+    playerNameInput.focus();
+  });
+  saveProfileButton.addEventListener("click", () => {
+    state.playerProfile.username = playerNameInput.value.trim().slice(0, 24) || "Explorer";
+    saveCustomizationChanges("Profile changes saved");
+  });
+  backToGameButton.addEventListener("click", () => {
+    profileCustomization.open = false;
+    canvas.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "center"
+    });
+    canvas.focus({ preventScroll: true });
+  });
   avatarPicker.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
     const button = event.target.closest("button[data-avatar]");
@@ -4785,10 +4981,12 @@
   });
   profileResetButton.addEventListener("click", () => {
     const confirmed = window.confirm(
-      "Reset the player name and avatar only? Scores, levels, crystals, missions, achievements, and statistics will be kept."
+      "Reset the player name and avatar only? Scores, levels, crystals, missions, achievements, statistics, and character customization will be kept."
     );
     if (!confirmed) return;
-    state.playerProfile = defaultPlayerProfile();
+    const defaults = defaultPlayerProfile();
+    state.playerProfile.username = defaults.username;
+    state.playerProfile.avatarId = defaults.avatarId;
     saveProgress();
     renderPlayerDashboard();
   });

@@ -1,6 +1,6 @@
 # Mini Civilization
 
-Phase 15 of the G1123 Geode Pantograph browser game.
+Phase 16 of the G1123 Geode Pantograph browser game.
 
 ## Run locally
 
@@ -73,11 +73,15 @@ progress share the existing browser save.
 
 ## Player profile and statistics
 
-Set a display name and choose a geode-themed avatar. Profile reset only restores
-those two profile fields; it does not clear game progress or records. The
-dashboard summarizes levels, crystals, score, puzzles, drawings, missions,
-achievements, playtime, and level-by-level performance. It also keeps a daily
-score chart and recent crystal-find records in the existing save.
+Set a display name and choose a geode-themed avatar, then customize the
+explorer's character style, color, outfit, accessory, and visual effect. The
+selected avatar and username appear during gameplay. Profile edits save
+automatically, with Edit Profile, Save Changes, and Back to Game controls.
+Profile reset restores only the name and avatar; it preserves customization,
+game progress, and records. The dashboard summarizes levels, crystals, score,
+puzzles, drawings, missions, achievements, playtime, and level-by-level
+performance, and keeps a daily score chart and recent crystal-find records in
+the existing save.
 
 ## Geode puzzle and pantograph studio
 

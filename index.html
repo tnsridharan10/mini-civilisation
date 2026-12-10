@@ -18,6 +18,10 @@
         </a>
         <div class="topbar-meta">
           <span class="category-pill"><span class="category-dot"></span> STRATEGY</span>
+          <span class="topbar-player" aria-label="Current player">
+            <span class="topbar-player-avatar" id="game-player-avatar" aria-hidden="true">◆</span>
+            <strong id="game-player-name">Explorer</strong>
+          </span>
           <span class="season-label"><span aria-hidden="true">☀</span> First spring</span>
         </div>
       </header>
@@ -302,14 +306,59 @@
               <div><dt>Current level</dt><dd id="profile-current-level">Level 1</dd></div>
               <div><dt>Current score</dt><dd id="profile-total-score">0</dd></div>
               <div><dt>Crystals found</dt><dd id="profile-crystal-count">0 / 35</dd></div>
+              <div><dt>Completed levels</dt><dd id="profile-completed-levels">0 / 15</dd></div>
               <div><dt>Missions completed</dt><dd id="profile-mission-count">0</dd></div>
               <div><dt>Achievements</dt><dd id="profile-achievement-count">0 / 12</dd></div>
               <div><dt>Puzzles completed</dt><dd id="profile-puzzle-count">0</dd></div>
             </dl>
-            <details class="profile-settings">
-              <summary>Profile settings</summary>
-              <p>Reset your display name and avatar only. Game progress and records are kept.</p>
-              <button class="button button-secondary" id="profile-reset-button" type="button">Reset profile</button>
+            <button class="button button-secondary profile-edit-button" id="edit-profile-button" type="button">Edit profile</button>
+            <details class="profile-settings" id="profile-customization">
+              <summary>Character customization</summary>
+              <p>Choose your explorer's look. Changes are saved with your profile.</p>
+              <div class="customization-grid">
+                <label class="customization-control" for="character-appearance">
+                  <span>Character style</span>
+                  <select id="character-appearance">
+                    <option value="explorer">Explorer</option>
+                    <option value="sprite">Crystal Sprite</option>
+                    <option value="guardian">Geode Guardian</option>
+                  </select>
+                </label>
+                <label class="customization-control" for="character-outfit">
+                  <span>Outfit</span>
+                  <select id="character-outfit">
+                    <option value="trailblazer">Trailblazer</option>
+                    <option value="royal">Royal Regalia</option>
+                    <option value="frostbound">Frostbound</option>
+                  </select>
+                </label>
+                <label class="customization-control customization-color" for="character-color">
+                  <span>Character color</span>
+                  <input id="character-color" type="color" value="#5373a0">
+                </label>
+                <label class="customization-control" for="character-accessory">
+                  <span>Accessory</span>
+                  <select id="character-accessory">
+                    <option value="none">None</option>
+                    <option value="crown">Crystal crown</option>
+                    <option value="goggles">Geode goggles</option>
+                    <option value="leaf">Forest leaf</option>
+                  </select>
+                </label>
+                <label class="customization-control" for="character-effect">
+                  <span>Character effect</span>
+                  <select id="character-effect">
+                    <option value="none">None</option>
+                    <option value="sparkles">Crystal sparkles</option>
+                    <option value="aura">Prismatic aura</option>
+                  </select>
+                </label>
+              </div>
+              <div class="profile-actions">
+                <button class="button button-primary" id="save-profile-button" type="button">Save changes</button>
+                <button class="button button-secondary" id="back-to-game-button" type="button">Back to game</button>
+                <button class="button button-secondary" id="profile-reset-button" type="button">Reset name and avatar</button>
+              </div>
             </details>
           </section>
 
