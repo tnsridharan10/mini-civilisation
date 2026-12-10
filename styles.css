@@ -315,6 +315,9 @@ button { font: inherit; }
 .topbar-player strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .shop-open-button { width: auto; min-height: 31px; display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border: 1px solid rgba(195, 214, 106, 0.26); border-radius: 7px; background: rgba(195, 214, 106, 0.08); color: #d7e89a; cursor: pointer; font: inherit; font-size: 8px; font-weight: 700; }
 .shop-open-button:hover { border-color: rgba(195, 214, 106, 0.55); background: rgba(195, 214, 106, 0.14); }
+.leaderboard-open-button { width: auto; min-height: 31px; display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border: 1px solid rgba(195, 214, 106, 0.26); border-radius: 7px; background: rgba(195, 214, 106, 0.08); color: #d7e89a; cursor: pointer; font: inherit; font-size: 8px; font-weight: 700; }
+.leaderboard-open-button:hover { border-color: rgba(195, 214, 106, 0.55); background: rgba(195, 214, 106, 0.14); }
+.leaderboard-open-button:focus-visible { outline: 2px solid #e8f4a1; outline-offset: 3px; }
 .category-pill, .season-label { color: #b6c1af; font-size: 10px; letter-spacing: 0.11em; }
 .category-pill { display: inline-flex; align-items: center; gap: 8px; }
 .category-dot, .coordinate-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 10px rgba(195, 214, 106, 0.45); }
@@ -582,6 +585,57 @@ button { font: inherit; }
 .shop-inventory-list strong, .shop-purchase-history strong { color: #dce8d1; font-size: 9px; }
 .shop-inventory-list span, .shop-purchase-history span, .shop-empty-state { color: #93a295; font-size: 8px; line-height: 1.4; }
 
+.leaderboard-panel { display: grid; gap: 16px; margin: 0 0 24px; padding: 24px; border: 1px solid var(--border); border-radius: 12px; background: linear-gradient(145deg, rgba(28, 57, 46, 0.97), rgba(17, 39, 31, 0.96)); }
+.leaderboard-panel[hidden] { display: none; }
+.leaderboard-header, .leaderboard-records-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.leaderboard-header h2 { margin: 0; color: #eff3e8; font-family: "Manrope", sans-serif; font-size: 20px; }
+.leaderboard-header .eyebrow { margin-bottom: 5px; }
+.leaderboard-header .button { width: auto; min-height: 34px; flex: 0 0 auto; padding: 7px 12px; font-size: 9px; }
+.leaderboard-scope { max-width: 700px; margin: 8px 0 0; color: #a7b6a8; font-size: 9px; line-height: 1.5; }
+.leaderboard-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.leaderboard-rank-card, .leaderboard-badges-panel, .leaderboard-records-panel { min-width: 0; padding: 16px; border: 1px solid rgba(200, 220, 187, 0.1); border-radius: 9px; background: rgba(8, 24, 19, 0.23); }
+.leaderboard-rank-card { display: grid; gap: 14px; }
+.leaderboard-rank-identity { display: flex; align-items: center; gap: 12px; }
+.leaderboard-rank-icon { width: 46px; height: 46px; flex: 0 0 46px; display: grid; place-items: center; border: 1px solid rgba(195, 214, 106, 0.35); border-radius: 12px; background: rgba(195, 214, 106, 0.1); color: #e1edb0; font-size: 23px; }
+.leaderboard-rank-eyebrow { margin: 0 0 4px; color: #a9bd7a; font-size: 8px; font-weight: 700; letter-spacing: 0.12em; }
+.leaderboard-rank-identity h3 { margin: 0; color: #eff3e8; font-family: "Manrope", sans-serif; font-size: 16px; }
+.leaderboard-rank-number { display: block; margin-top: 4px; color: #aab8a7; font-size: 8px; }
+.leaderboard-rank-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 0; }
+.leaderboard-rank-facts div { min-width: 0; display: grid; gap: 5px; padding: 8px; border: 1px solid rgba(200, 220, 187, 0.08); border-radius: 6px; background: rgba(8, 24, 19, 0.2); }
+.leaderboard-rank-facts dt { color: #93a295; font-size: 7px; }
+.leaderboard-rank-facts dd { margin: 0; overflow-wrap: anywhere; color: #e3edcc; font-size: 10px; font-weight: 700; }
+.leaderboard-progress-track { height: 6px; overflow: hidden; border-radius: 8px; background: rgba(230, 238, 210, 0.1); }
+.leaderboard-progress-fill { width: 0; height: 100%; display: block; border-radius: inherit; background: linear-gradient(90deg, #73c9af, #c3d66a); transition: width 300ms ease; }
+.leaderboard-progress-copy { margin: -7px 0 0; color: #aab8a7; font-size: 8px; }
+.leaderboard-badges-panel h3, .leaderboard-records-heading h3 { margin: 0; color: #dfe9d4; font-family: "Manrope", sans-serif; font-size: 12px; }
+.leaderboard-badge-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; margin: 11px 0 0; padding: 0; list-style: none; }
+.leaderboard-badge { min-width: 0; display: flex; align-items: flex-start; gap: 7px; padding: 8px; border: 1px solid rgba(200, 220, 187, 0.07); border-radius: 7px; background: rgba(8, 24, 19, 0.16); opacity: 0.55; }
+.leaderboard-badge.is-earned { border-color: rgba(195, 214, 106, 0.28); background: rgba(195, 214, 106, 0.07); opacity: 1; }
+.leaderboard-badge > span { color: #c3d66a; font-size: 14px; }
+.leaderboard-badge div { min-width: 0; display: grid; gap: 4px; }
+.leaderboard-badge strong { color: #dce8d1; font-size: 7px; line-height: 1.35; }
+.leaderboard-badge small { color: #91a193; font-size: 7px; line-height: 1.35; }
+.leaderboard-records-panel { display: grid; gap: 12px; }
+.leaderboard-records-heading p { margin: 4px 0 0; color: #93a295; font-size: 8px; }
+.leaderboard-category-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.leaderboard-category-button { width: auto; min-height: 30px; padding: 6px 9px; border: 1px solid rgba(200, 220, 187, 0.1); border-radius: 6px; background: rgba(8, 24, 19, 0.25); color: #aab8a7; cursor: pointer; font: inherit; font-size: 8px; }
+.leaderboard-category-button[aria-pressed="true"] { border-color: rgba(195, 214, 106, 0.45); background: rgba(195, 214, 106, 0.1); color: #e1edb0; }
+.leaderboard-category-button:focus-visible { outline: 2px solid #e8f4a1; outline-offset: 2px; }
+.leaderboard-entry-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.leaderboard-entry { min-width: 0; display: grid; grid-template-columns: 30px 38px minmax(140px, 1fr) minmax(135px, 0.8fr) minmax(220px, 1fr); align-items: center; gap: 10px; padding: 11px; border: 1px solid rgba(200, 220, 187, 0.1); border-radius: 8px; background: rgba(8, 24, 19, 0.2); }
+.leaderboard-entry.is-current-player { border-color: rgba(195, 214, 106, 0.35); background: rgba(195, 214, 106, 0.06); }
+.leaderboard-entry.is-top-player { box-shadow: inset 3px 0 #c3d66a; }
+.leaderboard-position { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: rgba(195, 214, 106, 0.12); color: #e5d07d; font-size: 15px; }
+.rank-position-2 { color: #cbd9db; }
+.rank-position-3 { color: #dba27a; }
+.leaderboard-avatar { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid currentColor; border-radius: 50%; font-size: 17px; }
+.leaderboard-entry-identity, .leaderboard-entry-metric { min-width: 0; display: grid; gap: 4px; }
+.leaderboard-entry-identity strong { overflow: hidden; color: #eff3e8; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.leaderboard-entry-identity span, .leaderboard-entry-metric span, .leaderboard-entry-metric small, .leaderboard-entry-facts { color: #93a295; font-size: 7px; line-height: 1.4; }
+.leaderboard-entry-metric strong { color: #d7e89a; font-size: 13px; font-variant-numeric: tabular-nums; }
+.leaderboard-entry-facts { overflow-wrap: anywhere; }
+.leaderboard-panel.rank-up .leaderboard-rank-card { animation: level-reveal 700ms ease; }
+
 @media (min-width: 1500px) {
   .game-shell { padding-right: 54px; padding-left: 54px; }
   .game-layout { gap: 28px; padding-top: 40px; }
@@ -604,6 +658,10 @@ button { font: inherit; }
   .shop-inventory-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .shop-inventory-panel h3:not(:first-child) { margin-top: 0; }
   .shop-inventory-panel h3 + .shop-inventory-list, .shop-inventory-panel h3 + .shop-purchase-history { margin-top: 0; }
+  .leaderboard-overview { grid-template-columns: minmax(0, 1fr); }
+  .leaderboard-badge-list { grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); }
+  .leaderboard-entry { grid-template-columns: 30px 38px minmax(0, 1fr) minmax(120px, 0.7fr); }
+  .leaderboard-entry-facts { grid-column: 3 / 5; }
 }
 
 @media (max-width: 700px) {
@@ -650,6 +708,8 @@ button { font: inherit; }
   .category-pill { display: none; }
   .topbar-meta { gap: 7px; }
   .topbar-player { max-width: 105px; }
+  .leaderboard-open-button { width: 28px; justify-content: center; padding: 4px; }
+  .leaderboard-button-label { display: none; }
   .shop-open-button { min-height: 28px; gap: 3px; padding: 4px 6px; font-size: 7px; }
   .world-coordinates { font-size: 7px; gap: 5px; }
   .world-frame { min-height: 230px; }
@@ -667,6 +727,12 @@ button { font: inherit; }
   .shop-wallet { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .shop-item-list { grid-template-columns: minmax(0, 1fr); }
   .shop-inventory-panel { grid-template-columns: minmax(0, 1fr); }
+  .leaderboard-header { align-items: flex-start; flex-direction: column; }
+  .leaderboard-entry { grid-template-columns: 26px 32px minmax(0, 1fr); gap: 8px; padding: 9px; }
+  .leaderboard-entry-identity, .leaderboard-entry-metric, .leaderboard-entry-facts { grid-column: 3; }
+  .leaderboard-entry-facts { padding-top: 3px; border-top: 1px solid rgba(200, 220, 187, 0.08); }
+  .leaderboard-rank-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .leaderboard-records-heading { align-items: flex-start; }
   .level-performance-row { grid-template-columns: minmax(0, 1fr) auto; }
   .level-performance-row .record-attempts { grid-column: 2; }
   .achievement-list { grid-template-columns: minmax(0, 1fr); }
@@ -683,5 +749,5 @@ button { font: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
-  .challenge-timer.warning, .level-notification, .level-result, .reward-toast, .daily-rewards-panel.is-rewarding .daily-reward-featured, .daily-rewards-panel.is-mystery-opening .daily-reward-featured strong, .shop-panel.is-opening-cache .shop-notification { animation: none; }
+  .challenge-timer.warning, .level-notification, .level-result, .reward-toast, .daily-rewards-panel.is-rewarding .daily-reward-featured, .daily-rewards-panel.is-mystery-opening .daily-reward-featured strong, .shop-panel.is-opening-cache .shop-notification, .leaderboard-panel.rank-up .leaderboard-rank-card { animation: none; }
 }

@@ -141,6 +141,21 @@
   const shopWallet = document.querySelector("#shop-wallet");
   const shopInventoryList = document.querySelector("#shop-inventory-list");
   const shopPurchaseHistory = document.querySelector("#shop-purchase-history");
+  const leaderboardOpenButton = document.querySelector("#leaderboard-open-button");
+  const leaderboardPanel = document.querySelector("#leaderboard-panel");
+  const leaderboardBackButton = document.querySelector("#leaderboard-back-button");
+  const leaderboardCategoryList = document.querySelector("#leaderboard-category-list");
+  const leaderboardEntryList = document.querySelector("#leaderboard-entry-list");
+  const leaderboardRankIcon = document.querySelector("#leaderboard-rank-icon");
+  const leaderboardRankTitle = document.querySelector("#leaderboard-current-rank-heading");
+  const leaderboardRankNumber = document.querySelector("#leaderboard-rank-number");
+  const leaderboardCurrentScore = document.querySelector("#leaderboard-current-score");
+  const leaderboardPreviousRank = document.querySelector("#leaderboard-previous-rank");
+  const leaderboardNextRankPoints = document.querySelector("#leaderboard-next-rank-points");
+  const leaderboardProgressTrack = document.querySelector("#leaderboard-progress-track");
+  const leaderboardProgressFill = document.querySelector("#leaderboard-progress-fill");
+  const leaderboardProgressCopy = document.querySelector("#leaderboard-progress-copy");
+  const leaderboardBadgeList = document.querySelector("#leaderboard-badge-list");
   const dailyRewardsPanel = document.querySelector("#daily-rewards-panel");
   const dailyRewardDayLabel = document.querySelector("#daily-reward-day-label");
   const dailyRewardFeatured = document.querySelector("#daily-reward-featured");
@@ -570,6 +585,21 @@
     { id: "star", label: "Star", glyph: "★", color: "#d9c2ff" },
     { id: "prismatic-warden", label: "Prismatic Warden", glyph: "✺", color: "#e0b9ff", shopItemId: "prismatic-avatar" }
   ];
+  const leaderboardRankTiers = [
+    { rank: 1, title: "Diamond Champion", minimumScore: 7000, icon: "✦", rewardPoints: 800, rewardCrystal: "diamond", rewardCrystals: 1 },
+    { rank: 2, title: "Crystal Master", minimumScore: 3500, icon: "◆", rewardPoints: 400, rewardCrystal: "emerald", rewardCrystals: 1 },
+    { rank: 3, title: "Ruby Expert", minimumScore: 1500, icon: "♦", rewardPoints: 200, rewardCrystal: "sapphire", rewardCrystals: 1 },
+    { rank: 4, title: "Sapphire Explorer", minimumScore: 500, icon: "◇", rewardPoints: 100, rewardCrystal: "ruby", rewardCrystals: 1 },
+    { rank: 5, title: "Emerald Hunter", minimumScore: 0, icon: "❋", rewardPoints: 0, rewardCrystal: "", rewardCrystals: 0 }
+  ];
+  const leaderboardCategories = [
+    { id: "all-time", label: "All-Time Top Players" },
+    { id: "weekly", label: "Weekly Top Players" },
+    { id: "daily", label: "Daily Top Players" },
+    { id: "highest-scores", label: "Highest Scores" },
+    { id: "most-crystals", label: "Most Crystals Collected" },
+    { id: "most-levels", label: "Most Levels Completed" }
+  ];
   const customizationChoices = {
     appearance: ["explorer", "sprite", "guardian"],
     outfit: ["trailblazer", "royal", "frostbound"],
@@ -829,6 +859,11 @@
       scoreHistory: savedProgress.gameStatistics.scoreHistory.map((entry) => ({ ...entry })),
       crystalCollectionRecords: savedProgress.gameStatistics.crystalCollectionRecords.map((entry) => ({ ...entry }))
     },
+    leaderboardProgress: {
+      ...savedProgress.leaderboardProgress,
+      rewardedRanks: [...savedProgress.leaderboardProgress.rewardedRanks]
+    },
+    leaderboardCategory: "all-time",
     profileNeedsSave: Boolean(savedProgress.profileNeedsSave),
     studio: {
       mode: "puzzle",
@@ -1643,6 +1678,48 @@
     };
   }
 
+  function getLeaderboardRankForScore(score) {
+    return leaderboardRankTiers.find((tier) => score >= tier.minimumScore) ||
+      leaderboardRankTiers[leaderboardRankTiers.length - 1];
+  }
+
+  function defaultLeaderboardProgress(score = 0, needsSave = false) {
+    return {
+      currentRank: getLeaderboardRankForScore(score).rank,
+      previousRank: null,
+      rewardedRanks: [],
+      needsSave
+    };
+  }
+
+  function normalizeLeaderboardProgress(progress, score) {
+    if (!progress || typeof progress !== "object" || Array.isArray(progress)) {
+      return defaultLeaderboardProgress(score, true);
+    }
+
+    const validRank = (rank) => Number.isInteger(rank) &&
+      leaderboardRankTiers.some((tier) => tier.rank === rank);
+    const validRewardedRanks = Array.isArray(progress.rewardedRanks) &&
+      progress.rewardedRanks.every((rank) => Number.isInteger(rank) && rank >= 1 && rank <= 4) &&
+      new Set(progress.rewardedRanks).size === progress.rewardedRanks.length;
+    if (
+      !validRank(progress.currentRank) ||
+      !(progress.previousRank === null || validRank(progress.previousRank)) ||
+      !validRewardedRanks
+    ) {
+      console.warn("Ignoring invalid leaderboard progress.");
+      return defaultLeaderboardProgress(score, true);
+    }
+
+    const currentRank = Math.min(progress.currentRank, getLeaderboardRankForScore(score).rank);
+    return {
+      currentRank,
+      previousRank: progress.previousRank,
+      rewardedRanks: [...progress.rewardedRanks],
+      needsSave: currentRank !== progress.currentRank
+    };
+  }
+
   function defaultProgress() {
     return {
       currentLevel: 1,
@@ -1658,6 +1735,7 @@
       dailyRewardProgress: defaultDailyRewardProgress(),
       achievementProgress: defaultAchievementProgress({ completedPuzzleIds: [] }),
       playerProfile: defaultPlayerProfile(),
+      leaderboardProgress: defaultLeaderboardProgress(),
       gameStatistics: {
         gamesPlayed: 0,
         totalCrystalFinds: 0,
@@ -1775,6 +1853,10 @@
       knownCrystalIds,
       collectedCrystalIds
     );
+    const leaderboardProgress = normalizeLeaderboardProgress(
+      saved.leaderboardProgress,
+      Math.max(saved.score, gameStatistics.highestScore)
+    );
     const savedChallenge = saved.challenge || defaultProgress().challenge;
     const challenge = {
       currentIndex: savedChallenge.currentIndex,
@@ -1803,7 +1885,7 @@
       levelProgress,
       powerUpProgress,
       progressNeedsSave: levelChallengeNeedsSave || powerUpProgress.needsSave ||
-        shopProgress.needsSave || !saved.dailyRewardProgress,
+        shopProgress.needsSave || leaderboardProgress.needsSave || !saved.dailyRewardProgress,
       puzzleProgress,
       dailyMissionProgress,
       dailyMissionNeedsSave: !saved.dailyMissionProgress ||
@@ -1815,6 +1897,7 @@
       achievementProgress: normalizeAchievementProgress(saved.achievementProgress, puzzleProgress),
       playerProfile,
       gameStatistics,
+      leaderboardProgress,
       profileNeedsSave: !saved.playerProfile || !saved.gameStatistics,
       challenge
     };
@@ -1832,8 +1915,75 @@
     state.gameStatistics.highestScore = Math.max(state.gameStatistics.highestScore, state.score);
   }
 
+  function updateLeaderboardRank() {
+    const leaderboard = state.leaderboardProgress;
+    let targetRank = getLeaderboardRankForScore(
+      Math.max(state.score, state.gameStatistics.highestScore)
+    ).rank;
+    if (targetRank >= leaderboard.currentRank) return false;
+
+    let bonusPoints = 0;
+    const bonusCrystals = new Map();
+    while (leaderboard.currentRank > targetRank) {
+      const nextRank = leaderboard.currentRank - 1;
+      const tier = leaderboardRankTiers.find((definition) => definition.rank === nextRank);
+      if (!tier) break;
+      leaderboard.previousRank = leaderboard.currentRank;
+      leaderboard.currentRank = nextRank;
+
+      if (tier.rewardPoints > 0 && !leaderboard.rewardedRanks.includes(tier.rank)) {
+        leaderboard.rewardedRanks.push(tier.rank);
+        state.score = Math.min(state.score + tier.rewardPoints, Number.MAX_SAFE_INTEGER);
+        state.shopProgress.bonusCrystals[tier.rewardCrystal] = Math.min(
+          state.shopProgress.bonusCrystals[tier.rewardCrystal] + tier.rewardCrystals,
+          1000000
+        );
+        bonusPoints += tier.rewardPoints;
+        bonusCrystals.set(
+          tier.rewardCrystal,
+          (bonusCrystals.get(tier.rewardCrystal) || 0) + tier.rewardCrystals
+        );
+      }
+
+      targetRank = getLeaderboardRankForScore(
+        Math.max(state.score, state.gameStatistics.highestScore)
+      ).rank;
+    }
+
+    const currentTier = leaderboardRankTiers.find(
+      (definition) => definition.rank === leaderboard.currentRank
+    );
+    const rewardDetails = [];
+    if (bonusPoints > 0) rewardDetails.push(`${bonusPoints} bonus points`);
+    bonusCrystals.forEach((quantity, crystal) => {
+      rewardDetails.push(`${quantity} ${crystalTypesById.get(crystal).name}`);
+    });
+    const rewardText = rewardDetails.length
+      ? ` Reward: ${rewardDetails.join(" and ")}.`
+      : "";
+    showRewardToast(
+      `Local rank achieved · ${currentTier.title}`,
+      `You reached Rank ${currentTier.rank}, ${currentTier.title}.${rewardText}`,
+      "achievement"
+    );
+    playSound("reward");
+    leaderboardPanel.classList.remove("rank-up");
+    void leaderboardPanel.offsetWidth;
+    leaderboardPanel.classList.add("rank-up");
+    window.setTimeout(() => leaderboardPanel.classList.remove("rank-up"), 900);
+    return true;
+  }
+
   function saveProgress() {
     recordScoreProgress();
+    const rankChanged = updateLeaderboardRank();
+    if (rankChanged) {
+      recordScoreProgress();
+      renderRewardDashboard();
+      renderInventory();
+      if (!gameShopPanel.hidden) renderShop();
+      if (!leaderboardPanel.hidden) renderLeaderboard();
+    }
     const progress = {
       currentLevel: state.currentLevel,
       score: state.score,
@@ -1908,6 +2058,11 @@
         crystalTypeCounts: { ...state.gameStatistics.crystalTypeCounts },
         scoreHistory: state.gameStatistics.scoreHistory,
         crystalCollectionRecords: state.gameStatistics.crystalCollectionRecords
+      },
+      leaderboardProgress: {
+        currentRank: state.leaderboardProgress.currentRank,
+        previousRank: state.leaderboardProgress.previousRank,
+        rewardedRanks: [...state.leaderboardProgress.rewardedRanks]
       },
       challenge: {
         currentIndex: state.challenge.currentIndex,
@@ -2283,6 +2438,199 @@
       "aria-label",
       `Score history across ${history.length} daily records. Current total: ${state.score} points.`
     );
+  }
+
+  function getLeaderboardRecord(categoryId) {
+    const today = localDateKey();
+    const scoreHistory = state.gameStatistics.scoreHistory;
+    const todayRecord = scoreHistory
+      .filter((entry) => entry.date === today)
+      .reduce((best, entry) => Math.max(best, entry.score), state.score);
+    if (categoryId === "daily") {
+      return { value: todayRecord, label: "Today's score", detail: "Best saved score today" };
+    }
+
+    if (categoryId === "weekly") {
+      const weekStart = new Date();
+      weekStart.setDate(weekStart.getDate() - 6);
+      const cutoff = localDateKey(weekStart);
+      const weekRecords = scoreHistory.filter(
+        (entry) => entry.date >= cutoff && entry.date <= today
+      );
+      const best = weekRecords.reduce((value, entry) => Math.max(value, entry.score), state.score);
+      const bestDate = weekRecords.find((entry) => entry.score === best)?.date || today;
+      return { value: best, label: "Weekly best score", detail: `Best daily record · ${bestDate}` };
+    }
+
+    if (categoryId === "highest-scores") {
+      const bestLevel = levels.reduce((best, level) =>
+        state.levelProgress.highScores[level.number] > state.levelProgress.highScores[best.number]
+          ? level
+          : best,
+      levels[0]);
+      return {
+        value: state.levelProgress.highScores[bestLevel.number] || 0,
+        label: "Best level score",
+        detail: `${bestLevel.title} · Level ${bestLevel.number}`
+      };
+    }
+
+    if (categoryId === "most-crystals") {
+      return {
+        value: state.gameStatistics.totalCrystalFinds,
+        label: "Crystals collected",
+        detail: `${state.gameStatistics.crystalCollectionRecords.length} recent collection records`
+      };
+    }
+
+    if (categoryId === "most-levels") {
+      const completed = state.levelProgress.completedLevelIds.size;
+      return {
+        value: completed,
+        label: "Levels completed",
+        detail: `${completed} of ${levels.length} levels`
+      };
+    }
+
+    return {
+      value: state.gameStatistics.highestScore,
+      label: "All-time high score",
+      detail: "Highest saved total score"
+    };
+  }
+
+  function renderLeaderboardCategories() {
+    leaderboardCategoryList.replaceChildren(...leaderboardCategories.map((category) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "leaderboard-category-button";
+      button.dataset.leaderboardCategory = category.id;
+      button.setAttribute("aria-pressed", String(state.leaderboardCategory === category.id));
+      button.textContent = category.label;
+      return button;
+    }));
+  }
+
+  function renderLeaderboardEntries() {
+    const avatar = profileAvatars.find((item) => item.id === state.playerProfile.avatarId) ||
+      profileAvatars[0];
+    const rank = leaderboardRankTiers.find(
+      (tier) => tier.rank === state.leaderboardProgress.currentRank
+    ) || leaderboardRankTiers[leaderboardRankTiers.length - 1];
+    const record = getLeaderboardRecord(state.leaderboardCategory);
+    const entry = {
+      name: state.playerProfile.username.trim() || "Explorer",
+      avatar,
+      rank,
+      score: state.score,
+      crystals: state.gameStatistics.totalCrystalFinds,
+      levels: state.levelProgress.completedLevelIds.size,
+      achievements: state.achievementProgress.unlockedIds.size,
+      ...record
+    };
+    const medalIcons = ["♛", "◆", "✦"];
+    const item = document.createElement("li");
+    item.className = "leaderboard-entry is-current-player is-top-player";
+
+    const position = document.createElement("span");
+    position.className = "leaderboard-position rank-position-1";
+    position.setAttribute("aria-label", "Highest local position");
+    position.textContent = medalIcons[0];
+
+    const playerAvatar = document.createElement("span");
+    playerAvatar.className = "leaderboard-avatar";
+    playerAvatar.setAttribute("role", "img");
+    playerAvatar.setAttribute("aria-label", `${entry.name}'s avatar`);
+    playerAvatar.style.color = entry.avatar.color;
+    playerAvatar.textContent = entry.avatar.glyph;
+
+    const identity = document.createElement("div");
+    identity.className = "leaderboard-entry-identity";
+    const name = document.createElement("strong");
+    name.textContent = entry.name;
+    const title = document.createElement("span");
+    title.textContent = `Rank ${entry.rank.rank} · ${entry.rank.title}`;
+    identity.append(name, title);
+
+    const metric = document.createElement("div");
+    metric.className = "leaderboard-entry-metric";
+    const value = document.createElement("strong");
+    value.textContent = entry.value.toLocaleString();
+    const label = document.createElement("span");
+    label.textContent = entry.label;
+    const detail = document.createElement("small");
+    detail.textContent = entry.detail;
+    metric.append(value, label, detail);
+
+    const playerFacts = document.createElement("div");
+    playerFacts.className = "leaderboard-entry-facts";
+    playerFacts.textContent = `${entry.score.toLocaleString()} points · ${entry.crystals} crystals · ${entry.levels} levels · ${entry.achievements} achievements`;
+    item.append(position, playerAvatar, identity, metric, playerFacts);
+    leaderboardEntryList.replaceChildren(item);
+  }
+
+  function renderLeaderboard() {
+    const currentScore = Math.max(state.score, state.gameStatistics.highestScore);
+    const currentTier = leaderboardRankTiers.find(
+      (tier) => tier.rank === state.leaderboardProgress.currentRank
+    ) || leaderboardRankTiers[leaderboardRankTiers.length - 1];
+    const nextTier = leaderboardRankTiers.find(
+      (tier) => tier.rank === currentTier.rank - 1
+    );
+    leaderboardRankIcon.textContent = currentTier.icon;
+    leaderboardRankTitle.textContent = currentTier.title;
+    leaderboardRankNumber.textContent = `Rank ${currentTier.rank}`;
+    leaderboardCurrentScore.textContent = state.score.toLocaleString();
+    leaderboardPreviousRank.textContent = state.leaderboardProgress.previousRank
+      ? `Rank ${state.leaderboardProgress.previousRank} · ${leaderboardRankTiers.find(
+        (tier) => tier.rank === state.leaderboardProgress.previousRank
+      ).title}`
+      : "—";
+
+    if (nextTier) {
+      const range = nextTier.minimumScore - currentTier.minimumScore;
+      const progress = Math.max(
+        0,
+        Math.min(range, currentScore - currentTier.minimumScore)
+      );
+      const pointsNeeded = Math.max(0, nextTier.minimumScore - currentScore);
+      const percentage = range > 0 ? Math.round((progress / range) * 100) : 100;
+      leaderboardNextRankPoints.textContent = `${pointsNeeded.toLocaleString()} points`;
+      leaderboardProgressCopy.textContent = `${pointsNeeded.toLocaleString()} points to ${nextTier.title}`;
+      leaderboardProgressTrack.setAttribute("aria-valuemax", String(range));
+      leaderboardProgressTrack.setAttribute("aria-valuenow", String(progress));
+      leaderboardProgressFill.style.width = `${percentage}%`;
+    } else {
+      leaderboardNextRankPoints.textContent = "Top rank";
+      leaderboardProgressCopy.textContent = "Highest local rank reached.";
+      leaderboardProgressTrack.setAttribute("aria-valuemax", "1");
+      leaderboardProgressTrack.setAttribute("aria-valuenow", "1");
+      leaderboardProgressFill.style.width = "100%";
+    }
+
+    leaderboardBadgeList.replaceChildren(...leaderboardRankTiers.slice().reverse().map((tier) => {
+      const reached = currentScore >= tier.minimumScore;
+      const item = document.createElement("li");
+      item.className = `leaderboard-badge${reached ? " is-earned" : ""}`;
+      const icon = document.createElement("span");
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = tier.icon;
+      const copy = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = `Rank ${tier.rank} · ${tier.title}`;
+      const status = document.createElement("small");
+      status.textContent = reached
+        ? tier.rewardPoints > 0 && state.leaderboardProgress.rewardedRanks.includes(tier.rank)
+          ? `Earned · reward claimed`
+          : "Earned · local score milestone"
+        : `${tier.minimumScore.toLocaleString()} points required`;
+      copy.append(title, status);
+      item.append(icon, copy);
+      return item;
+    }));
+
+    renderLeaderboardCategories();
+    renderLeaderboardEntries();
   }
 
   function updateProgressChart(chart, value, maximum) {
@@ -2882,6 +3230,7 @@
     renderAchievements();
     renderPlayerDashboard();
     if (!gameShopPanel.hidden) renderShop();
+    if (!leaderboardPanel.hidden) renderLeaderboard();
     if (
       dailyMissionsReset ||
       state.dailyMissionNeedsSave ||
@@ -5892,6 +6241,8 @@
     renderPlayerDashboard();
   });
   shopOpenButton.addEventListener("click", () => {
+    leaderboardPanel.hidden = true;
+    leaderboardOpenButton.setAttribute("aria-expanded", "false");
     gameShopPanel.hidden = false;
     shopOpenButton.setAttribute("aria-expanded", "true");
     renderShop();
@@ -5908,6 +6259,33 @@
       block: "center"
     });
     canvas.focus({ preventScroll: true });
+  });
+  leaderboardOpenButton.addEventListener("click", () => {
+    gameShopPanel.hidden = true;
+    shopOpenButton.setAttribute("aria-expanded", "false");
+    leaderboardPanel.hidden = false;
+    leaderboardOpenButton.setAttribute("aria-expanded", "true");
+    renderLeaderboard();
+    leaderboardPanel.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "start"
+    });
+  });
+  leaderboardBackButton.addEventListener("click", () => {
+    leaderboardPanel.hidden = true;
+    leaderboardOpenButton.setAttribute("aria-expanded", "false");
+    canvas.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "center"
+    });
+    canvas.focus({ preventScroll: true });
+  });
+  leaderboardCategoryList.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest("button[data-leaderboard-category]");
+    if (!button || !leaderboardCategories.some((category) => category.id === button.dataset.leaderboardCategory)) return;
+    state.leaderboardCategory = button.dataset.leaderboardCategory;
+    renderLeaderboard();
   });
   shopCategoryList.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;

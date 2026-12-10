@@ -25,6 +25,9 @@
           <button class="shop-open-button" id="shop-open-button" type="button" aria-controls="game-shop-panel" aria-expanded="false">
             <span aria-hidden="true">◈</span> Shop
           </button>
+          <button class="leaderboard-open-button" id="leaderboard-open-button" type="button" aria-label="Leaderboard" aria-controls="leaderboard-panel" aria-expanded="false">
+            <span aria-hidden="true">♛</span><span class="leaderboard-button-label">Leaderboard</span>
+          </button>
           <span class="season-label"><span aria-hidden="true">☀</span> First spring</span>
         </div>
       </header>
@@ -310,6 +313,55 @@
             <ol class="shop-purchase-history" id="shop-purchase-history" aria-label="Recent shop purchases"></ol>
           </aside>
         </div>
+      </section>
+
+      <section class="leaderboard-panel panel" id="leaderboard-panel" aria-labelledby="leaderboard-heading" hidden>
+        <div class="leaderboard-header">
+          <div>
+            <p class="eyebrow">DEVICE-LOCAL RANKING</p>
+            <h2 id="leaderboard-heading">Leaderboard &amp; Player Rank</h2>
+            <p class="leaderboard-scope">These are records from this browser only. They are not shared or global multiplayer rankings.</p>
+          </div>
+          <button class="button button-secondary" id="leaderboard-back-button" type="button">Back to Game</button>
+        </div>
+
+        <div class="leaderboard-overview">
+          <section class="leaderboard-rank-card" aria-labelledby="leaderboard-current-rank-heading">
+            <div class="leaderboard-rank-identity">
+              <span class="leaderboard-rank-icon" id="leaderboard-rank-icon" aria-hidden="true">❋</span>
+              <div>
+                <p class="leaderboard-rank-eyebrow">YOUR CURRENT RANK</p>
+                <h3 id="leaderboard-current-rank-heading">Emerald Hunter</h3>
+                <span class="leaderboard-rank-number" id="leaderboard-rank-number">Rank 5</span>
+              </div>
+            </div>
+            <dl class="leaderboard-rank-facts">
+              <div><dt>Current total score</dt><dd id="leaderboard-current-score">0</dd></div>
+              <div><dt>Previous rank</dt><dd id="leaderboard-previous-rank">—</dd></div>
+              <div><dt>Points to next rank</dt><dd id="leaderboard-next-rank-points">250 points</dd></div>
+            </dl>
+            <div class="leaderboard-progress-track" id="leaderboard-progress-track" role="progressbar" aria-label="Progress to next rank" aria-valuemin="0" aria-valuemax="250" aria-valuenow="0">
+              <span class="leaderboard-progress-fill" id="leaderboard-progress-fill"></span>
+            </div>
+            <p class="leaderboard-progress-copy" id="leaderboard-progress-copy">250 points to Sapphire Explorer</p>
+          </section>
+
+          <section class="leaderboard-badges-panel" aria-labelledby="leaderboard-badges-heading">
+            <h3 id="leaderboard-badges-heading">Rank Badges</h3>
+            <ol class="leaderboard-badge-list" id="leaderboard-badge-list" aria-label="Rank badge progress"></ol>
+          </section>
+        </div>
+
+        <section class="leaderboard-records-panel" aria-labelledby="leaderboard-records-heading">
+          <div class="leaderboard-records-heading">
+            <div>
+              <h3 id="leaderboard-records-heading">Local Player Records</h3>
+              <p>One saved player profile is available on this device.</p>
+            </div>
+          </div>
+          <div class="leaderboard-category-list" id="leaderboard-category-list" role="group" aria-label="Leaderboard categories"></div>
+          <ol class="leaderboard-entry-list" id="leaderboard-entry-list" aria-label="Locally saved player ranking"></ol>
+        </section>
       </section>
 
       <section class="player-dashboard" aria-labelledby="player-dashboard-heading">

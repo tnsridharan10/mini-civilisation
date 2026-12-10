@@ -1,6 +1,6 @@
 # Mini Civilization
 
-Phase 18 of the G1123 Geode Pantograph browser game.
+Phase 19 of the G1123 Geode Pantograph browser game.
 
 ## Run locally
 
@@ -84,6 +84,28 @@ rewards are saved in the existing player save. Spending reduces the available
 shop balance without removing crystal discovery records or changing collection
 achievements. No real-money purchases are used.
 
+## Leaderboard and player ranking
+
+The Leaderboard button shows this browser's saved player record only. The game
+does not have a shared backend, so these records are not presented as global or
+multiplayer rankings. Categories cover the local all-time high score, best
+saved daily score today and over the last seven days, highest level score,
+crystals collected, and levels completed.
+
+Rank titles are score-based local milestones:
+
+| Rank | Title | Score required | One-time reward |
+| --- | --- | ---: | --- |
+| 1 | Diamond Champion | 7,000 | 800 points and 1 Diamond |
+| 2 | Crystal Master | 3,500 | 400 points and 1 Emerald |
+| 3 | Ruby Expert | 1,500 | 200 points and 1 Sapphire |
+| 4 | Sapphire Explorer | 500 | 100 points and 1 Ruby |
+| 5 | Emerald Hunter | Starting rank | — |
+
+Rank progress, previous rank, claimed rank rewards, and rank badges are saved
+with player progress. Crystal rewards enter the existing inventory and shop
+balance; ranking rewards are one-time and use no real-money payments.
+
 ## Daily missions and achievements
 
 Five missions track crystals collected, distinct puzzles completed, pattern
@@ -142,6 +164,6 @@ or crystal inventory.
 
 ## Project files
 
-- `index.html` contains the game interface, audio settings, power-up and crystal inventories, game shop, level and performance dashboards, level summary, login rewards, missions, achievements, geode studio, and canvases.
-- `styles.css` contains the responsive layout, profile, reward and shop cards, power-up controls, charts, level cards, drawing tools, badges, and visual styling.
-- `game.js` handles gameplay, timers, scoring, power-ups, crystal purchases, profile, login rewards and statistics, level and puzzle progression, missions, achievements, drawing, saving, challenges, and procedural audio.
+- `index.html` contains the game interface, audio settings, power-up and crystal inventories, game shop, local leaderboard, level and performance dashboards, level summary, login rewards, missions, achievements, geode studio, and canvases.
+- `styles.css` contains the responsive layout, profile, reward, shop and leaderboard cards, power-up controls, charts, level cards, drawing tools, badges, and visual styling.
+- `game.js` handles gameplay, timers, scoring, power-ups, crystal purchases, local ranking, profile, login rewards and statistics, level and puzzle progression, missions, achievements, drawing, saving, challenges, and procedural audio.
