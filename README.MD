@@ -1,6 +1,6 @@
 # Mini Civilization
 
-Phase 17 of the G1123 Geode Pantograph browser game.
+Phase 18 of the G1123 Geode Pantograph browser game.
 
 ## Run locally
 
@@ -56,6 +56,33 @@ explorer pass moving hazards without their five-point collision penalty, and
 Double Score doubles gameplay points for a limited time. Time Bonus adds 30
 seconds to active timers. Inventory, collected pickups, and active effect
 deadlines are saved with the existing game progress.
+
+## Game shop and crystal exchange
+
+Open the Shop from the game header to exchange available crystals for items.
+Power-ups can be bought in quantities of one, two, or five and then activated
+from the existing Power-ups panel. Avatar and accessory purchases unlock and
+equip those customizations; one-time items cannot be bought twice. The Mystery
+Geode Cache awards a random crystal bundle or bonus points.
+
+| Item | Price |
+| --- | --- |
+| Speed Boost | 20 Ruby |
+| Crystal Magnet | 25 Sapphire |
+| Shield Power | 30 Emerald |
+| Time Bonus | 35 Amethyst |
+| Double Score | 2 Diamonds |
+| Prismatic Warden special avatar | 100 Ruby |
+| Prismatic Crown accessory | 12 Amethyst |
+| Geode Backpack accessory | 20 Sapphire |
+| Forest Moth Companion accessory | 25 Emerald |
+| Mystery Geode Cache | 50 Ruby |
+
+The shop shows each crystal balance, insufficient-balance and owned states,
+purchased inventory, and recent purchase history. Purchases, unlocks, and shop
+rewards are saved in the existing player save. Spending reduces the available
+shop balance without removing crystal discovery records or changing collection
+achievements. No real-money purchases are used.
 
 ## Daily missions and achievements
 
@@ -115,6 +142,6 @@ or crystal inventory.
 
 ## Project files
 
-- `index.html` contains the game interface, audio settings, power-up and crystal inventories, level and performance dashboards, level summary, login rewards, missions, achievements, geode studio, and canvases.
-- `styles.css` contains the responsive layout, profile and reward cards, power-up controls, charts, level cards, drawing tools, badges, and visual styling.
-- `game.js` handles gameplay, timers, scoring, power-ups, profile, login rewards and statistics, level and puzzle progression, missions, achievements, drawing, saving, challenges, and procedural audio.
+- `index.html` contains the game interface, audio settings, power-up and crystal inventories, game shop, level and performance dashboards, level summary, login rewards, missions, achievements, geode studio, and canvases.
+- `styles.css` contains the responsive layout, profile, reward and shop cards, power-up controls, charts, level cards, drawing tools, badges, and visual styling.
+- `game.js` handles gameplay, timers, scoring, power-ups, crystal purchases, profile, login rewards and statistics, level and puzzle progression, missions, achievements, drawing, saving, challenges, and procedural audio.

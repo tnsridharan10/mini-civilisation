@@ -132,6 +132,15 @@
   const characterColor = document.querySelector("#character-color");
   const characterAccessory = document.querySelector("#character-accessory");
   const characterEffect = document.querySelector("#character-effect");
+  const shopOpenButton = document.querySelector("#shop-open-button");
+  const gameShopPanel = document.querySelector("#game-shop-panel");
+  const shopBackButton = document.querySelector("#shop-back-button");
+  const shopCategoryList = document.querySelector("#shop-category-list");
+  const shopItemList = document.querySelector("#shop-item-list");
+  const shopNotification = document.querySelector("#shop-notification");
+  const shopWallet = document.querySelector("#shop-wallet");
+  const shopInventoryList = document.querySelector("#shop-inventory-list");
+  const shopPurchaseHistory = document.querySelector("#shop-purchase-history");
   const dailyRewardsPanel = document.querySelector("#daily-rewards-panel");
   const dailyRewardDayLabel = document.querySelector("#daily-reward-day-label");
   const dailyRewardFeatured = document.querySelector("#daily-reward-featured");
@@ -318,7 +327,7 @@
     };
   }
 
-  function normalizePowerUpProgress(progress) {
+  function normalizePowerUpProgress(progress, purchasedPowerUps = {}) {
     const defaults = defaultPowerUpProgress();
     const savedInventory = progress && progress.inventory && typeof progress.inventory === "object"
       ? progress.inventory
@@ -331,8 +340,13 @@
     const inventory = {};
     powerUpDefinitions.forEach((powerUp) => {
       const count = savedInventory[powerUp.id];
+      const purchasedCount = Number.isSafeInteger(purchasedPowerUps[powerUp.id]) &&
+        purchasedPowerUps[powerUp.id] >= 0
+        ? purchasedPowerUps[powerUp.id]
+        : 0;
+      const inventoryLimit = (pickupCounts[powerUp.id] || 0) + purchasedCount;
       const normalizedCount = Number.isSafeInteger(count) && count >= 0
-        ? Math.min(count, pickupCounts[powerUp.id] || 0)
+        ? Math.min(count, inventoryLimit)
         : 0;
       inventory[powerUp.id] = normalizedCount;
       if (normalizedCount !== count) needsSave = true;
@@ -553,12 +567,13 @@
     { id: "aquamarine", label: "Aquamarine", glyph: "◈", color: "#67d6d1" },
     { id: "emerald", label: "Emerald", glyph: "❋", color: "#83b66b" },
     { id: "ruby", label: "Ruby", glyph: "♥", color: "#ec5366" },
-    { id: "star", label: "Star", glyph: "★", color: "#d9c2ff" }
+    { id: "star", label: "Star", glyph: "★", color: "#d9c2ff" },
+    { id: "prismatic-warden", label: "Prismatic Warden", glyph: "✺", color: "#e0b9ff", shopItemId: "prismatic-avatar" }
   ];
   const customizationChoices = {
     appearance: ["explorer", "sprite", "guardian"],
     outfit: ["trailblazer", "royal", "frostbound"],
-    accessory: ["none", "crown", "goggles", "leaf"],
+    accessory: ["none", "crown", "goggles", "leaf", "prismatic-crown", "geode-backpack", "forest-moth"],
     effect: ["none", "sparkles", "aura"]
   };
   const challengeStatuses = ["ready", "active", "success", "expired", "complete"];
@@ -601,6 +616,33 @@
     { points: 75, title: "Mystery Bonus Score" }
   ];
   const weeklyReward = { crystal: "prismatic", quantity: 1, points: 100 };
+  const shopCategories = [
+    { id: "all", label: "All Items" },
+    { id: "power-ups", label: "Power-Ups" },
+    { id: "avatars", label: "Avatars" },
+    { id: "accessories", label: "Accessories" },
+    { id: "special", label: "Special Rewards" }
+  ];
+  const shopItemDefinitions = [
+    { id: "speed-boost", name: "Speed Boost", description: "Move 60% faster for 12 seconds.", icon: "➤", category: "power-ups", currency: "ruby", price: 20, powerUpId: "speed-boost", repeatable: true },
+    { id: "crystal-magnet", name: "Crystal Magnet", description: "Automatically collect nearby visible crystals for 14 seconds.", icon: "⌕", category: "power-ups", currency: "sapphire", price: 25, powerUpId: "crystal-magnet", repeatable: true },
+    { id: "shield-power", name: "Shield Power", description: "Pass through moving hazards without collision penalties for 12 seconds.", icon: "⬡", category: "power-ups", currency: "emerald", price: 30, powerUpId: "shield", repeatable: true },
+    { id: "time-bonus", name: "Time Bonus", description: "Add 30 seconds to active game timers.", icon: "◷", category: "power-ups", currency: "amethyst", price: 35, powerUpId: "time-bonus", repeatable: true },
+    { id: "double-score", name: "Double Score", description: "Double gameplay points earned for 12 seconds.", icon: "×2", category: "power-ups", currency: "diamond", price: 2, powerUpId: "double-score", repeatable: true },
+    { id: "prismatic-avatar", name: "Special Avatar · Prismatic Warden", description: "Unlock and equip the radiant Prismatic Warden avatar.", icon: "✺", category: "avatars", currency: "ruby", price: 100, avatarId: "prismatic-warden" },
+    { id: "prismatic-crown", name: "Prismatic Crown", description: "A brilliant crown accessory for your explorer.", icon: "♛", category: "accessories", currency: "amethyst", price: 12, accessoryId: "prismatic-crown" },
+    { id: "geode-backpack", name: "Geode Backpack", description: "A sturdy pack lined with luminous geode facets.", icon: "▣", category: "accessories", currency: "sapphire", price: 20, accessoryId: "geode-backpack" },
+    { id: "forest-moth", name: "Forest Moth Companion", description: "A tiny glowing companion from the Magical Forest.", icon: "❋", category: "accessories", currency: "emerald", price: 25, accessoryId: "forest-moth" },
+    { id: "mystery-geode-cache", name: "Mystery Geode Cache", description: "Open a sealed cache for a random crystal bundle or bonus points.", icon: "◈", category: "special", currency: "ruby", price: 50, mystery: true, repeatable: true }
+  ];
+  const shopMysteryRewards = [
+    { crystal: "ruby", quantity: 5, title: "Ruby Bundle" },
+    { crystal: "sapphire", quantity: 3, title: "Sapphire Bundle" },
+    { crystal: "emerald", quantity: 3, title: "Emerald Bundle" },
+    { crystal: "amethyst", quantity: 2, title: "Amethyst Bundle" },
+    { crystal: "diamond", quantity: 1, title: "Diamond Find" },
+    { points: 100, title: "Bonus Score" }
+  ];
   function createCrystal(id, typeId, x, y, size, phase, options = {}) {
     const type = crystalTypesById.get(typeId);
     if (!type) throw new Error(`Unknown crystal type: ${typeId}`);
@@ -741,6 +783,18 @@
       activeUntil: new Map(Object.entries(savedProgress.powerUpProgress.active)),
       lastRenderedSeconds: new Map()
     },
+    shopProgress: {
+      ...savedProgress.shopProgress,
+      spentCrystals: { ...savedProgress.shopProgress.spentCrystals },
+      bonusCrystals: { ...savedProgress.shopProgress.bonusCrystals },
+      purchasedItems: [...savedProgress.shopProgress.purchasedItems],
+      purchasedCounts: { ...savedProgress.shopProgress.purchasedCounts },
+      purchasedPowerUps: { ...savedProgress.shopProgress.purchasedPowerUps },
+      purchaseHistory: savedProgress.shopProgress.purchaseHistory.map((entry) => ({ ...entry }))
+    },
+    shopNeedsSave: Boolean(savedProgress.shopNeedsSave),
+    shopCategory: "all",
+    shopQuantities: {},
     puzzleProgress: {
       completedPuzzleIds: new Set(savedProgress.puzzleProgress.completedPuzzleIds),
       bestAccuracy: { ...savedProgress.puzzleProgress.bestAccuracy }
@@ -1353,12 +1407,18 @@
     };
   }
 
-  function normalizePlayerProfile(profile) {
+  function normalizePlayerProfile(profile, shopProgress = defaultShopProgress()) {
     if (!profile || typeof profile !== "object") return defaultPlayerProfile();
     const username = typeof profile.username === "string"
       ? profile.username.trim().slice(0, 24)
       : "";
-    const avatar = profileAvatars.find((option) => option.id === profile.avatarId);
+    const purchasedItems = new Set(shopProgress.purchasedItems);
+    const selectedAvatar = profileAvatars.find((option) => option.id === profile.avatarId);
+    const avatar = selectedAvatar &&
+      (!selectedAvatar.shopItemId || purchasedItems.has(selectedAvatar.shopItemId))
+      ? selectedAvatar
+      : null;
+    const accessoryItem = shopItemDefinitions.find((item) => item.accessoryId === profile.accessory);
     const defaults = defaultPlayerProfile();
     const characterColor = typeof profile.characterColor === "string" &&
       /^#[0-9a-f]{6}$/i.test(profile.characterColor)
@@ -1374,12 +1434,116 @@
       outfit: customizationChoices.outfit.includes(profile.outfit)
         ? profile.outfit
         : defaults.outfit,
-      accessory: customizationChoices.accessory.includes(profile.accessory)
+      accessory: customizationChoices.accessory.includes(profile.accessory) &&
+        (!accessoryItem || purchasedItems.has(accessoryItem.id))
         ? profile.accessory
         : defaults.accessory,
       effect: customizationChoices.effect.includes(profile.effect)
         ? profile.effect
         : defaults.effect
+    };
+  }
+
+  function defaultShopProgress() {
+    return {
+      spentCrystals: Object.fromEntries(scoredCrystalTypes.map((type) => [type, 0])),
+      bonusCrystals: Object.fromEntries(dailyRewardCrystalIds.map((type) => [type, 0])),
+      purchasedItems: [],
+      purchasedCounts: Object.fromEntries(shopItemDefinitions.map((item) => [item.id, 0])),
+      purchasedPowerUps: Object.fromEntries(powerUpDefinitions.map((powerUp) => [powerUp.id, 0])),
+      purchaseHistory: []
+    };
+  }
+
+  function normalizeShopProgress(progress) {
+    const defaults = defaultShopProgress();
+    if (!progress || typeof progress !== "object" || Array.isArray(progress)) {
+      return { ...defaults, needsSave: true };
+    }
+
+    let needsSave = !progress.spentCrystals ||
+      !progress.bonusCrystals ||
+      !Array.isArray(progress.purchasedItems) ||
+      !progress.purchasedCounts ||
+      !progress.purchasedPowerUps ||
+      !Array.isArray(progress.purchaseHistory);
+    const validUnlocks = new Set(shopItemDefinitions
+      .filter((item) => item.avatarId || item.accessoryId)
+      .map((item) => item.id));
+    const purchasedItems = new Set(
+      Array.isArray(progress.purchasedItems)
+        ? progress.purchasedItems.filter((id) => validUnlocks.has(id))
+        : []
+    );
+    const purchasedCounts = {};
+    shopItemDefinitions.forEach((item) => {
+      const count = progress.purchasedCounts && progress.purchasedCounts[item.id];
+      const validCount = Number.isSafeInteger(count) && count >= 0
+        ? Math.min(count, 1000000)
+        : 0;
+      if (item.avatarId || item.accessoryId) {
+        if (validCount > 0) purchasedItems.add(item.id);
+        purchasedCounts[item.id] = purchasedItems.has(item.id) ? 1 : 0;
+      } else {
+        purchasedCounts[item.id] = validCount;
+      }
+    });
+
+    const spentCrystals = {};
+    scoredCrystalTypes.forEach((type) => {
+      const count = progress.spentCrystals && progress.spentCrystals[type];
+      spentCrystals[type] = Number.isSafeInteger(count) && count >= 0
+        ? Math.min(count, 3000000)
+        : 0;
+    });
+    const bonusCrystals = {};
+    dailyRewardCrystalIds.forEach((type) => {
+      const count = progress.bonusCrystals && progress.bonusCrystals[type];
+      bonusCrystals[type] = Number.isSafeInteger(count) && count >= 0
+        ? Math.min(count, 1000000)
+        : 0;
+    });
+    const purchasedPowerUps = {};
+    powerUpDefinitions.forEach((powerUp) => {
+      const count = progress.purchasedPowerUps && progress.purchasedPowerUps[powerUp.id];
+      purchasedPowerUps[powerUp.id] = Number.isSafeInteger(count) && count >= 0
+        ? Math.min(count, 1000000)
+        : 0;
+    });
+
+    const validItemIds = new Set(shopItemDefinitions.map((item) => item.id));
+    const purchaseHistory = Array.isArray(progress.purchaseHistory)
+      ? progress.purchaseHistory
+        .filter((entry) =>
+          entry &&
+          validItemIds.has(entry.itemId) &&
+          isValidLocalDateKey(entry.date) &&
+          Number.isSafeInteger(entry.quantity) &&
+          entry.quantity >= 1 &&
+          entry.quantity <= 5 &&
+          Number.isSafeInteger(entry.totalPrice) &&
+          entry.totalPrice >= 0 &&
+          typeof entry.message === "string" &&
+          entry.message.length <= 160
+        )
+        .slice(0, 20)
+        .map((entry) => ({
+          date: entry.date,
+          itemId: entry.itemId,
+          quantity: entry.quantity,
+          totalPrice: entry.totalPrice,
+          message: entry.message
+        }))
+      : [];
+
+    return {
+      spentCrystals,
+      bonusCrystals,
+      purchasedItems: Array.from(purchasedItems),
+      purchasedCounts,
+      purchasedPowerUps,
+      purchaseHistory,
+      needsSave
     };
   }
 
@@ -1488,6 +1652,7 @@
       player: { ...initialPlayerPosition },
       levelProgress: createLegacyLevelProgress(1, 0, []),
       powerUpProgress: defaultPowerUpProgress(),
+      shopProgress: defaultShopProgress(),
       puzzleProgress: defaultPuzzleProgress(),
       dailyMissionProgress: emptyDailyMissionProgress(),
       dailyRewardProgress: defaultDailyRewardProgress(),
@@ -1584,7 +1749,11 @@
       knownCrystalIds,
       collectedCrystalIds
     );
-    const powerUpProgress = normalizePowerUpProgress(saved.powerUpProgress);
+    const shopProgress = normalizeShopProgress(saved.shopProgress);
+    const powerUpProgress = normalizePowerUpProgress(
+      saved.powerUpProgress,
+      shopProgress.purchasedPowerUps
+    );
     const savedRuns = saved.levelProgress && saved.levelProgress.runs;
     const levelChallengeNeedsSave = !savedRuns || Array.from(levelProgress.runs).some(([number, run]) => {
       const savedRun = savedRuns[number];
@@ -1598,7 +1767,7 @@
     const puzzleProgress = normalizePuzzleProgress(saved.puzzleProgress);
     const dailyMissionProgress = normalizeDailyMissionProgress(saved.dailyMissionProgress);
     const dailyRewardProgress = normalizeDailyRewardProgress(saved.dailyRewardProgress);
-    const playerProfile = normalizePlayerProfile(saved.playerProfile);
+    const playerProfile = normalizePlayerProfile(saved.playerProfile, shopProgress);
     const gameStatistics = normalizeGameStatistics(
       saved.gameStatistics,
       saved,
@@ -1634,13 +1803,15 @@
       levelProgress,
       powerUpProgress,
       progressNeedsSave: levelChallengeNeedsSave || powerUpProgress.needsSave ||
-        !saved.dailyRewardProgress,
+        shopProgress.needsSave || !saved.dailyRewardProgress,
       puzzleProgress,
       dailyMissionProgress,
       dailyMissionNeedsSave: !saved.dailyMissionProgress ||
         saved.dailyMissionProgress.date !== dailyMissionProgress.date,
       dailyRewardProgress,
       dailyRewardNeedsSave: !saved.dailyRewardProgress,
+      shopProgress,
+      shopNeedsSave: shopProgress.needsSave,
       achievementProgress: normalizeAchievementProgress(saved.achievementProgress, puzzleProgress),
       playerProfile,
       gameStatistics,
@@ -1698,6 +1869,14 @@
         usedIds: Array.from(state.powerUps.usedIds),
         active: Object.fromEntries(state.powerUps.activeUntil)
       },
+      shopProgress: {
+        spentCrystals: { ...state.shopProgress.spentCrystals },
+        bonusCrystals: { ...state.shopProgress.bonusCrystals },
+        purchasedItems: [...state.shopProgress.purchasedItems],
+        purchasedCounts: { ...state.shopProgress.purchasedCounts },
+        purchasedPowerUps: { ...state.shopProgress.purchasedPowerUps },
+        purchaseHistory: state.shopProgress.purchaseHistory.map((entry) => ({ ...entry }))
+      },
       puzzleProgress: {
         completedPuzzleIds: Array.from(state.puzzleProgress.completedPuzzleIds),
         bestAccuracy: state.puzzleProgress.bestAccuracy
@@ -1745,6 +1924,7 @@
       state.progressNeedsSave = false;
       state.profileNeedsSave = false;
       state.dailyRewardNeedsSave = false;
+      state.shopNeedsSave = false;
     } catch (error) {
       console.error("Could not save civilization progress.", error);
     }
@@ -2166,7 +2346,10 @@
   }
 
   function renderAvatarPicker() {
-    avatarPicker.replaceChildren(...profileAvatars.map((avatar) => {
+    const availableAvatars = profileAvatars.filter((avatar) =>
+      !avatar.shopItemId || state.shopProgress.purchasedItems.includes(avatar.shopItemId)
+    );
+    avatarPicker.replaceChildren(...availableAvatars.map((avatar) => {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "avatar-choice";
@@ -2191,6 +2374,9 @@
     gamePlayerAvatar.textContent = avatar.glyph;
     gamePlayerAvatar.style.color = avatar.color;
     gamePlayerName.textContent = displayName;
+    characterAccessory.querySelectorAll("option[data-shop-item]").forEach((option) => {
+      option.disabled = !state.shopProgress.purchasedItems.includes(option.dataset.shopItem);
+    });
     if (playerNameInput.value !== state.playerProfile.username) {
       playerNameInput.value = state.playerProfile.username;
     }
@@ -2695,15 +2881,18 @@
     renderDailyMissions();
     renderAchievements();
     renderPlayerDashboard();
+    if (!gameShopPanel.hidden) renderShop();
     if (
       dailyMissionsReset ||
       state.dailyMissionNeedsSave ||
       state.dailyRewardNeedsSave ||
+      state.shopNeedsSave ||
       state.profileNeedsSave ||
       state.progressNeedsSave
     ) {
       state.dailyMissionNeedsSave = false;
       state.dailyRewardNeedsSave = false;
+      state.shopNeedsSave = false;
       state.profileNeedsSave = false;
       state.progressNeedsSave = false;
       saveProgress();
@@ -2730,6 +2919,17 @@
       if (quantity > 0) {
         quantities.set(crystalType, (quantities.get(crystalType) || 0) + quantity);
       }
+    });
+    Object.entries(state.shopProgress.bonusCrystals).forEach(([crystalType, quantity]) => {
+      if (quantity > 0) {
+        quantities.set(crystalType, (quantities.get(crystalType) || 0) + quantity);
+      }
+    });
+    Object.entries(state.shopProgress.spentCrystals).forEach(([crystalType, spent]) => {
+      quantities.set(
+        crystalType,
+        Math.max(0, (quantities.get(crystalType) || 0) - spent)
+      );
     });
 
     const items = crystalTypes
@@ -2773,6 +2973,12 @@
           rewardSource.textContent = `Login bonus: ${rewardQuantity} (inventory only)`;
           facts.append(rewardSource);
         }
+        const shopRewardQuantity = state.shopProgress.bonusCrystals[type.id] || 0;
+        if (shopRewardQuantity > 0) {
+          const rewardSource = document.createElement("span");
+          rewardSource.textContent = `Shop cache: ${shopRewardQuantity}`;
+          facts.append(rewardSource);
+        }
 
         details.append(topline, description, facts);
         item.append(icon, details);
@@ -2784,6 +2990,302 @@
     inventoryEmpty.hidden = total > 0;
     inventoryList.hidden = total === 0;
     inventoryList.replaceChildren(...items);
+  }
+
+  function getCrystalBalances() {
+    const balances = Object.fromEntries(scoredCrystalTypes.map((type) => [type, 0]));
+    state.collectedCrystalIds.forEach((crystalId) => {
+      const crystal = crystalDefinitionsById.get(crystalId);
+      const category = crystal ? crystalScoreCategory(crystal.typeId) : "";
+      if (category && Object.prototype.hasOwnProperty.call(balances, category)) {
+        balances[category] += 1;
+      }
+    });
+    [state.dailyRewardProgress.bonusCrystals, state.shopProgress.bonusCrystals]
+      .forEach((crystalCounts) => {
+        scoredCrystalTypes.forEach((type) => {
+          balances[type] += crystalCounts[type] || 0;
+        });
+      });
+    scoredCrystalTypes.forEach((type) => {
+      balances[type] = Math.max(0, balances[type] - state.shopProgress.spentCrystals[type]);
+    });
+    return balances;
+  }
+
+  function getShopCurrencyName(currency) {
+    const crystal = crystalTypesById.get(currency);
+    return crystal ? crystal.name.replace(" Crystal", "") : currency;
+  }
+
+  function getShopCurrencyAmount(amount, currency) {
+    const name = getShopCurrencyName(currency);
+    const plural = name === "Ruby" ? "Rubies" : `${name}s`;
+    return `${amount} ${amount === 1 ? name : plural}`;
+  }
+
+  function renderShopWallet(balances) {
+    shopWallet.replaceChildren(...scoredCrystalTypes.map((type) => {
+      const item = document.createElement("div");
+      item.className = "shop-wallet-item";
+      const glyph = document.createElement("span");
+      glyph.className = "shop-wallet-glyph";
+      glyph.setAttribute("aria-hidden", "true");
+      glyph.textContent = "◆";
+      glyph.style.setProperty("--gem-color", crystalTypesById.get(type).color);
+      const copy = document.createElement("span");
+      copy.className = "shop-wallet-copy";
+      const name = document.createElement("span");
+      name.textContent = getShopCurrencyName(type);
+      const balance = document.createElement("strong");
+      balance.textContent = String(balances[type]);
+      copy.append(name, balance);
+      item.append(glyph, copy);
+      return item;
+    }));
+  }
+
+  function renderShopCategories() {
+    shopCategoryList.replaceChildren(...shopCategories.map((category) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "shop-category-button";
+      button.dataset.shopCategory = category.id;
+      button.setAttribute("aria-pressed", String(state.shopCategory === category.id));
+      button.textContent = category.label;
+      return button;
+    }));
+  }
+
+  function renderShopInventory() {
+    const purchased = shopItemDefinitions.filter(
+      (item) => state.shopProgress.purchasedCounts[item.id] > 0
+    );
+    if (!purchased.length) {
+      const empty = document.createElement("li");
+      empty.className = "shop-empty-state";
+      empty.textContent = "Items you buy will appear here.";
+      shopInventoryList.replaceChildren(empty);
+    } else {
+      shopInventoryList.replaceChildren(...purchased.map((item) => {
+        const row = document.createElement("li");
+        const name = document.createElement("strong");
+        name.textContent = item.name;
+        const details = document.createElement("span");
+        if (item.powerUpId) {
+          details.textContent = `${state.powerUps.inventory[item.powerUpId]} available · ${state.shopProgress.purchasedCounts[item.id]} purchased`;
+        } else if (item.avatarId) {
+          details.textContent = `Avatar unlocked${state.playerProfile.avatarId === item.avatarId ? " · equipped" : ""}`;
+        } else if (item.accessoryId) {
+          details.textContent = `Accessory unlocked${state.playerProfile.accessory === item.accessoryId ? " · equipped" : ""}`;
+        } else {
+          details.textContent = `Opened ${state.shopProgress.purchasedCounts[item.id]} · rewards added to inventory`;
+        }
+        row.append(name, details);
+        return row;
+      }));
+    }
+
+    const history = state.shopProgress.purchaseHistory.slice(0, 8);
+    if (!history.length) {
+      const empty = document.createElement("li");
+      empty.className = "shop-empty-state";
+      empty.textContent = "Your purchases will be recorded here.";
+      shopPurchaseHistory.replaceChildren(empty);
+      return;
+    }
+    shopPurchaseHistory.replaceChildren(...history.map((entry) => {
+      const item = shopItemDefinitions.find((definition) => definition.id === entry.itemId);
+      const row = document.createElement("li");
+      const name = document.createElement("strong");
+      name.textContent = item ? item.name : "Shop item";
+      const details = document.createElement("span");
+      const currency = item ? getShopCurrencyName(item.currency) : "crystals";
+      const date = new Date(`${entry.date}T00:00:00`).toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric"
+      });
+      details.textContent = `${entry.quantity > 1 ? `Qty ${entry.quantity} · ` : ""}${getShopCurrencyAmount(entry.totalPrice, item ? item.currency : currency)} · ${date} · ${entry.message}`;
+      row.append(name, details);
+      return row;
+    }));
+  }
+
+  function renderShop() {
+    const balances = getCrystalBalances();
+    renderShopWallet(balances);
+    renderShopCategories();
+    const availableItems = shopItemDefinitions.filter(
+      (item) => state.shopCategory === "all" || item.category === state.shopCategory
+    );
+    shopItemList.replaceChildren(...availableItems.map((item) => {
+      const card = document.createElement("article");
+      card.className = "shop-item-card";
+      const heading = document.createElement("div");
+      heading.className = "shop-item-heading";
+      const icon = document.createElement("span");
+      icon.className = "shop-item-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = item.icon;
+      const title = document.createElement("div");
+      title.className = "shop-item-title";
+      const name = document.createElement("strong");
+      name.textContent = item.name;
+      const category = document.createElement("span");
+      category.textContent = shopCategories.find((option) => option.id === item.category).label;
+      title.append(name, category);
+      heading.append(icon, title);
+
+      const description = document.createElement("p");
+      description.className = "shop-item-description";
+      description.textContent = item.description;
+
+      const footer = document.createElement("div");
+      footer.className = "shop-item-footer";
+      const oneTimeUnlock = Boolean(item.avatarId || item.accessoryId);
+      const owned = oneTimeUnlock && state.shopProgress.purchasedItems.includes(item.id);
+      const quantity = item.repeatable
+        ? [1, 2, 5].includes(state.shopQuantities[item.id])
+          ? state.shopQuantities[item.id]
+          : 1
+        : 1;
+      const totalPrice = item.price * quantity;
+      const balance = balances[item.currency];
+      const stock = document.createElement("span");
+      stock.className = "shop-item-stock";
+      if (item.powerUpId) {
+        stock.textContent = `${state.powerUps.inventory[item.powerUpId]} power-up${state.powerUps.inventory[item.powerUpId] === 1 ? "" : "s"} available`;
+      } else if (owned) {
+        stock.textContent = "Unlocked in your profile";
+      } else if (balance < totalPrice) {
+        stock.textContent = `Need ${getShopCurrencyAmount(totalPrice - balance, item.currency)} more`;
+      } else {
+        stock.textContent = "Available to purchase";
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "shop-item-actions";
+      const price = document.createElement("span");
+      price.className = "shop-item-price";
+      price.textContent = `${getShopCurrencyAmount(item.price, item.currency)}${item.repeatable ? " each" : ""}`;
+      if (item.repeatable) {
+        const quantityLabel = document.createElement("label");
+        quantityLabel.className = "shop-quantity-control";
+        quantityLabel.textContent = "Qty";
+        const quantitySelect = document.createElement("select");
+        quantitySelect.dataset.shopQuantity = item.id;
+        quantitySelect.setAttribute("aria-label", `${item.name} purchase quantity`);
+        [1, 2, 5].forEach((value) => {
+          const option = document.createElement("option");
+          option.value = String(value);
+          option.textContent = String(value);
+          option.selected = value === quantity;
+          quantitySelect.append(option);
+        });
+        quantityLabel.append(quantitySelect);
+        actions.append(quantityLabel);
+      }
+      const buyButton = document.createElement("button");
+      buyButton.type = "button";
+      buyButton.className = "button button-primary";
+      buyButton.dataset.buyItem = item.id;
+      buyButton.textContent = owned ? "Owned" : "Buy";
+      buyButton.disabled = owned || balance < totalPrice;
+      buyButton.setAttribute(
+        "aria-label",
+        owned
+          ? `${item.name} already owned`
+          : `Buy ${quantity} ${item.name} for ${getShopCurrencyAmount(totalPrice, item.currency)}`
+      );
+      if (item.repeatable) buyButton.textContent = owned ? "Owned" : `Buy · ${totalPrice}`;
+      actions.append(price, buyButton);
+      footer.append(stock, actions);
+      card.append(heading, description, footer);
+      return card;
+    }));
+    renderShopInventory();
+  }
+
+  function purchaseShopItem(itemId) {
+    const item = shopItemDefinitions.find((definition) => definition.id === itemId);
+    if (!item) return;
+    const unlockable = Boolean(item.avatarId || item.accessoryId);
+    if (unlockable && state.shopProgress.purchasedItems.includes(item.id)) {
+      shopNotification.textContent = `${item.name} is already unlocked.`;
+      return;
+    }
+
+    const quantity = item.repeatable && [1, 2, 5].includes(state.shopQuantities[item.id])
+      ? state.shopQuantities[item.id]
+      : 1;
+    const totalPrice = item.price * quantity;
+    const balance = getCrystalBalances()[item.currency];
+    if (!Number.isSafeInteger(totalPrice) || balance < totalPrice) {
+      shopNotification.textContent = `Not enough ${getShopCurrencyName(item.currency)} crystals for that purchase.`;
+      renderShop();
+      return;
+    }
+
+    const purchaseDescription = `${quantity > 1 ? `${quantity} × ` : ""}${item.name} for ${getShopCurrencyAmount(totalPrice, item.currency)}`;
+    if (!window.confirm(`Confirm purchase: ${purchaseDescription}?`)) return;
+
+    const progress = state.shopProgress;
+    progress.spentCrystals[item.currency] += totalPrice;
+    progress.purchasedCounts[item.id] = Math.min(progress.purchasedCounts[item.id] + quantity, 1000000);
+    let rewardMessage = `Purchased ${purchaseDescription}.`;
+    if (item.powerUpId) {
+      state.powerUps.inventory[item.powerUpId] += quantity;
+      progress.purchasedPowerUps[item.powerUpId] = Math.min(
+        progress.purchasedPowerUps[item.powerUpId] + quantity,
+        1000000
+      );
+      rewardMessage += ` ${quantity} added to your power-up inventory.`;
+    } else if (item.avatarId || item.accessoryId) {
+      progress.purchasedItems.push(item.id);
+      if (item.avatarId) {
+        state.playerProfile.avatarId = item.avatarId;
+        rewardMessage += " The new avatar is now equipped.";
+      } else {
+        state.playerProfile.accessory = item.accessoryId;
+        rewardMessage += " The accessory is now equipped.";
+      }
+    } else if (item.mystery) {
+      const mysteryReward = shopMysteryRewards[
+        Math.floor(Math.random() * shopMysteryRewards.length)
+      ];
+      if (mysteryReward.crystal) {
+        progress.bonusCrystals[mysteryReward.crystal] = Math.min(
+          progress.bonusCrystals[mysteryReward.crystal] + mysteryReward.quantity,
+          1000000
+        );
+        rewardMessage += ` Cache opened: ${mysteryReward.quantity} ${getShopCurrencyName(mysteryReward.crystal)} crystal${mysteryReward.quantity === 1 ? "" : "s"} added.`;
+      } else {
+        state.score = Math.min(state.score + mysteryReward.points, Number.MAX_SAFE_INTEGER);
+        rewardMessage += ` Cache opened: ${mysteryReward.points} bonus points added.`;
+      }
+      rewardMessage += ` ${mysteryReward.title}.`;
+    }
+
+    progress.purchaseHistory.unshift({
+      date: localDateKey(),
+      itemId: item.id,
+      quantity,
+      totalPrice,
+      message: rewardMessage
+    });
+    progress.purchaseHistory = progress.purchaseHistory.slice(0, 20);
+    shopNotification.textContent = rewardMessage;
+    saveProgress();
+    renderAvatarPicker();
+    renderGameState();
+    showRewardToast("Purchase successful", rewardMessage, "shop-purchase");
+    playSound("reward");
+    if (item.mystery) {
+      gameShopPanel.classList.remove("is-opening-cache");
+      void gameShopPanel.offsetWidth;
+      gameShopPanel.classList.add("is-opening-cache");
+      window.setTimeout(() => gameShopPanel.classList.remove("is-opening-cache"), 750);
+    }
   }
 
   function getPuzzle(puzzleId) {
@@ -3912,6 +4414,15 @@
       roundedRect(-15, -7, 6, 8, 2, outfitAccent);
       roundedRect(9, -7, 6, 8, 2, outfitAccent);
     }
+    if (profile.accessory === "geode-backpack") {
+      roundedRect(-14, -5, 6, 10, 2, "#8970b8");
+      context.strokeStyle = "#d9c2ff";
+      context.lineWidth = 1;
+      context.beginPath();
+      context.moveTo(-12, -3);
+      context.lineTo(-12, 3);
+      context.stroke();
+    }
     if (profile.outfit === "trailblazer") {
       roundedRect(-7, 1, 14, 2.5, 1, outfitAccent);
     } else if (profile.outfit === "royal") {
@@ -3971,6 +4482,23 @@
       context.lineTo(6, -21);
       context.closePath();
       context.fill();
+    } else if (profile.accessory === "prismatic-crown") {
+      const crownGradient = context.createLinearGradient(-7, -27, 7, -21);
+      crownGradient.addColorStop(0, "#ff6d8d");
+      crownGradient.addColorStop(0.35, "#f4ce69");
+      crownGradient.addColorStop(0.68, "#75e0cc");
+      crownGradient.addColorStop(1, "#b78cff");
+      context.fillStyle = crownGradient;
+      context.beginPath();
+      context.moveTo(-7, -21);
+      context.lineTo(-7, -27);
+      context.lineTo(-3, -23);
+      context.lineTo(0, -28);
+      context.lineTo(3, -23);
+      context.lineTo(7, -27);
+      context.lineTo(7, -21);
+      context.closePath();
+      context.fill();
     } else if (profile.accessory === "goggles") {
       context.strokeStyle = "#d8c495";
       context.lineWidth = 1.5;
@@ -3993,6 +4521,19 @@
       context.moveTo(6, -14);
       context.lineTo(8, -19);
       context.stroke();
+    } else if (profile.accessory === "forest-moth") {
+      context.fillStyle = "#c5f58f";
+      context.shadowColor = "#c5f58f";
+      context.shadowBlur = 7;
+      context.beginPath();
+      context.ellipse(11, -5, 3, 5, -0.55, 0, Math.PI * 2);
+      context.ellipse(17, -5, 3, 5, 0.55, 0, Math.PI * 2);
+      context.fill();
+      context.shadowBlur = 0;
+      context.fillStyle = "#f8efb2";
+      context.beginPath();
+      context.arc(14, -5, 1.8, 0, Math.PI * 2);
+      context.fill();
     }
 
     context.fillStyle = "#fff0bc";
@@ -5349,6 +5890,45 @@
     state.playerProfile.avatarId = defaults.avatarId;
     saveProgress();
     renderPlayerDashboard();
+  });
+  shopOpenButton.addEventListener("click", () => {
+    gameShopPanel.hidden = false;
+    shopOpenButton.setAttribute("aria-expanded", "true");
+    renderShop();
+    gameShopPanel.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "start"
+    });
+  });
+  shopBackButton.addEventListener("click", () => {
+    gameShopPanel.hidden = true;
+    shopOpenButton.setAttribute("aria-expanded", "false");
+    canvas.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "center"
+    });
+    canvas.focus({ preventScroll: true });
+  });
+  shopCategoryList.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest("button[data-shop-category]");
+    if (!button || !shopCategories.some((category) => category.id === button.dataset.shopCategory)) return;
+    state.shopCategory = button.dataset.shopCategory;
+    renderShop();
+  });
+  shopItemList.addEventListener("change", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const select = event.target.closest("select[data-shop-quantity]");
+    if (!select) return;
+    const quantity = Number(select.value);
+    if (![1, 2, 5].includes(quantity)) return;
+    state.shopQuantities[select.dataset.shopQuantity] = quantity;
+    renderShop();
+  });
+  shopItemList.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest("button[data-buy-item]");
+    if (button && !button.disabled) purchaseShopItem(button.dataset.buyItem);
   });
 
   puzzleModeButton.addEventListener("click", () => changeStudioMode("puzzle"));
