@@ -40,6 +40,13 @@
   const challengePanel = document.querySelector(".challenge-panel");
   const challengeStartButton = document.querySelector("#challenge-start-button");
   const levelMeta = document.querySelector("#level-meta");
+  const levelChallengePanel = document.querySelector(".level-challenge");
+  const levelChallengeStatus = document.querySelector("#level-challenge-status");
+  const levelChallengeName = document.querySelector("#level-challenge-name");
+  const levelChallengeCopy = document.querySelector("#level-challenge-copy");
+  const levelChallengeTimer = document.querySelector("#level-challenge-timer");
+  const levelChallengeProgress = document.querySelector("#level-challenge-progress");
+  const levelChallengeProgressFill = document.querySelector("#level-challenge-progress-fill");
   const levelNotification = document.querySelector("#level-notification");
   const levelResult = document.querySelector("#level-result");
   const levelResultMessage = document.querySelector("#level-result-message");
@@ -164,17 +171,84 @@
   const audioSaveKey = "mini-civilization-audio";
   const initialResources = { food: 120, wood: 80, stone: 60 };
   const levels = [
-    { number: 1, title: "Beginner Civilization", difficulty: "Easy", target: 5 },
-    { number: 2, title: "Growing Settlement", difficulty: "Easy", target: 7 },
-    { number: 3, title: "Emerging Society", difficulty: "Normal", target: 9 },
-    { number: 4, title: "Thriving Civilization", difficulty: "Normal", target: 11 },
-    { number: 5, title: "Grand Civilization", difficulty: "Medium", target: 13 },
-    { number: 6, title: "Crystal Confluence", difficulty: "Medium", target: 15 },
-    { number: 7, title: "Geode Frontier", difficulty: "Hard", target: 18 },
-    { number: 8, title: "Prismatic Basin", difficulty: "Hard", target: 21 },
-    { number: 9, title: "Heart of the Valley", difficulty: "Expert", target: 23 },
-    { number: 10, title: "Geode Pantograph", difficulty: "Expert", target: 25 }
+    { number: 1, title: "Beginner Civilization", difficulty: "Easy", target: 5, advancedChallenge: { name: "First Facets", seconds: 180, reward: 50 } },
+    { number: 2, title: "Growing Settlement", difficulty: "Easy", target: 7, advancedChallenge: { name: "Sapphire Sprint", seconds: 165, reward: 60 } },
+    { number: 3, title: "Emerging Society", difficulty: "Normal", target: 9, advancedChallenge: { name: "Emerald Circuit", seconds: 150, reward: 75 } },
+    { number: 4, title: "Thriving Civilization", difficulty: "Normal", target: 11, advancedChallenge: { name: "Amethyst Passage", seconds: 140, reward: 90 } },
+    { number: 5, title: "Grand Civilization", difficulty: "Medium", target: 13, advancedChallenge: { name: "Ruby Gauntlet", seconds: 130, reward: 110 } },
+    { number: 6, title: "Crystal Confluence", difficulty: "Medium", target: 15, advancedChallenge: { name: "Diamond Drift", seconds: 120, reward: 130 } },
+    { number: 7, title: "Geode Frontier", difficulty: "Hard", target: 18, advancedChallenge: { name: "Falling Shards", seconds: 110, reward: 150 } },
+    { number: 8, title: "Prismatic Basin", difficulty: "Hard", target: 21, advancedChallenge: { name: "Geode Maze", seconds: 100, reward: 175 } },
+    { number: 9, title: "Heart of the Valley", difficulty: "Expert", target: 23, advancedChallenge: { name: "Prism Run", seconds: 90, reward: 200 } },
+    { number: 10, title: "Geode Pantograph", difficulty: "Expert", target: 25, advancedChallenge: { name: "Pantograph Trial", seconds: 80, reward: 250 } }
   ];
+  const levelObstacleLayouts = [
+    { walls: [{ x: 430, y: 350, width: 70, height: 14 }], rocks: [], movers: [{ x: 550, y: 325, axis: "x", range: 40, period: 2200, phase: 0, radius: 14 }] },
+    { walls: [{ x: 440, y: 320, width: 18, height: 75 }, { x: 540, y: 320, width: 18, height: 75 }], rocks: [], movers: [{ x: 490, y: 290, axis: "x", range: 60, period: 2400, phase: 0.8, radius: 15 }] },
+    { walls: [{ x: 420, y: 340, width: 70, height: 15 }, { x: 520, y: 375, width: 70, height: 15 }], rocks: [], movers: [{ x: 500, y: 300, axis: "y", range: 40, period: 2100, phase: 0.2, radius: 15 }, { x: 600, y: 340, axis: "y", range: 45, period: 2500, phase: 1.3, radius: 14 }] },
+    { walls: [{ x: 430, y: 330, width: 95, height: 16 }, { x: 545, y: 350, width: 40, height: 16 }], rocks: [], movers: [{ x: 560, y: 300, axis: "x", range: 60, period: 2200, phase: 0.7, radius: 16 }] },
+    { walls: [{ x: 420, y: 320, width: 16, height: 90 }, { x: 560, y: 320, width: 16, height: 90 }], rocks: [{ x: 500, y: 425, radius: 23 }], movers: [{ x: 490, y: 290, axis: "x", range: 75, period: 2200, phase: 0.3, radius: 15 }, { x: 575, y: 360, axis: "y", range: 45, period: 1900, phase: 1.1, radius: 14 }] },
+    { walls: [{ x: 390, y: 340, width: 90, height: 16 }, { x: 520, y: 340, width: 90, height: 16 }], rocks: [{ x: 500, y: 445, radius: 24 }, { x: 600, y: 385, radius: 18 }], movers: [{ x: 500, y: 285, axis: "x", range: 80, period: 2100, phase: 0.6, radius: 16 }, { x: 600, y: 300, axis: "y", range: 50, period: 2300, phase: 1.4, radius: 15 }] },
+    { walls: [{ x: 420, y: 300, width: 16, height: 115 }, { x: 560, y: 300, width: 16, height: 115 }], rocks: [{ x: 500, y: 450, radius: 26 }], movers: [{ x: 500, y: 280, axis: "x", range: 90, period: 2000, phase: 0.2, radius: 16 }, { x: 590, y: 350, axis: "y", range: 60, period: 2100, phase: 1.5, radius: 15 }] },
+    { walls: [{ x: 390, y: 320, width: 110, height: 16 }, { x: 510, y: 365, width: 110, height: 16 }, { x: 480, y: 270, width: 16, height: 48 }], rocks: [{ x: 565, y: 420, radius: 20 }], movers: [{ x: 500, y: 290, axis: "y", range: 55, period: 1900, phase: 0.4, radius: 16 }, { x: 570, y: 345, axis: "x", range: 60, period: 2200, phase: 1.2, radius: 15 }] },
+    { walls: [{ x: 400, y: 300, width: 16, height: 130 }, { x: 580, y: 300, width: 16, height: 130 }, { x: 460, y: 385, width: 65, height: 16 }], rocks: [{ x: 500, y: 455, radius: 26 }], movers: [{ x: 500, y: 270, axis: "x", range: 100, period: 1900, phase: 0.5, radius: 17 }, { x: 580, y: 350, axis: "y", range: 65, period: 2000, phase: 1.6, radius: 16 }, { x: 510, y: 410, axis: "x", range: 65, period: 2300, phase: 0.1, radius: 15 }] },
+    { walls: [{ x: 365, y: 305, width: 16, height: 135 }, { x: 620, y: 305, width: 16, height: 135 }, { x: 430, y: 330, width: 65, height: 16 }, { x: 520, y: 390, width: 80, height: 16 }], rocks: [{ x: 500, y: 450, radius: 28 }], movers: [{ x: 500, y: 270, axis: "x", range: 110, period: 1800, phase: 0.3, radius: 17 }, { x: 570, y: 340, axis: "y", range: 70, period: 1900, phase: 1.1, radius: 16 }, { x: 490, y: 410, axis: "x", range: 90, period: 2100, phase: 1.8, radius: 16 }, { x: 600, y: 430, axis: "y", range: 45, period: 1700, phase: 0.8, radius: 15 }] }
+  ];
+
+  function defaultLevelChallengeState(levelNumber, status = "ready") {
+    const level = levels[levelNumber - 1];
+    return {
+      status,
+      deadline: 0,
+      remainingSeconds: level.advancedChallenge.seconds,
+      bonusClaimed: status === "completed"
+    };
+  }
+
+  function movingObstaclePosition(obstacle, time) {
+    const offset = Math.sin(time / obstacle.period + obstacle.phase) * obstacle.range;
+    return {
+      x: obstacle.x + (obstacle.axis === "x" ? offset : 0),
+      y: obstacle.y + (obstacle.axis === "y" ? offset : 0)
+    };
+  }
+
+  function obstaclesForLevel(levelNumber, time = performance.now()) {
+    const layout = levelObstacleLayouts[levelNumber - 1];
+    return [
+      ...layout.walls.map((wall) => ({ kind: "wall", ...wall })),
+      ...layout.rocks.map((rock) => ({ kind: "rock", ...rock })),
+      ...layout.movers.map((mover) => ({
+        kind: "mover",
+        ...movingObstaclePosition(mover, time),
+        radius: mover.radius
+      }))
+    ];
+  }
+
+  function collisionPenetration(x, y, obstacles) {
+    return obstacles.reduce((total, obstacle) => {
+      if (obstacle.kind === "wall") {
+        const right = obstacle.x + obstacle.width;
+        const bottom = obstacle.y + obstacle.height;
+        const closestX = Math.max(obstacle.x, Math.min(x, right));
+        const closestY = Math.max(obstacle.y, Math.min(y, bottom));
+        const distance = Math.hypot(x - closestX, y - closestY);
+        const inside = x >= obstacle.x && x <= right && y >= obstacle.y && y <= bottom;
+        const depth = inside
+          ? playerRadius + Math.min(x - obstacle.x, right - x, y - obstacle.y, bottom - y)
+          : playerRadius - distance;
+        return total + Math.max(0, depth);
+      }
+      return total + Math.max(0, playerRadius + obstacle.radius - Math.hypot(x - obstacle.x, y - obstacle.y));
+    }, 0);
+  }
+
+  function canMoveTo(x, y, fromX, fromY, obstacles) {
+    const nextPenetration = collisionPenetration(x, y, obstacles);
+    if (nextPenetration === 0) return true;
+    return collisionPenetration(fromX, fromY, obstacles) - nextPenetration > 0.1;
+  }
   const challenges = [
     { number: 1, target: 5, seconds: 120, bonus: 50 },
     { number: 2, target: 10, seconds: 110, bonus: 75 },
@@ -439,10 +513,11 @@
     selectedCrystalId: null,
     selectedObjectName: "",
     collectionEffects: [],
-    progressNeedsSave: false,
+    progressNeedsSave: Boolean(savedProgress.progressNeedsSave),
     animationFrame: 0,
     lastTime: 0,
     lastUpdateTime: 0,
+    lastObstacleNoticeAt: 0,
     resizeObserver: null,
     resizeTimeout: 0
   };
@@ -451,12 +526,17 @@
     collectedCrystalIds: new Set(),
     status: "ready",
     startScore: state.score,
-    finalScore: 0
+    finalScore: 0,
+    advancedChallenge: defaultLevelChallengeState(state.currentLevel)
   };
   state.levelProgress.runs.set(state.currentLevel, state.levelRun);
   if (savedProgress.challenge.status === "active" && state.levelRun.status === "ready") {
     state.levelRun.status = "active";
     state.levelRun.startScore = state.score;
+    state.levelRun.advancedChallenge = defaultLevelChallengeState(
+      state.currentLevel,
+      "expired"
+    );
   }
   state.started = state.levelRun.status === "active";
   let audioContext = null;
@@ -466,6 +546,7 @@
   let musicIntervalId = 0;
   let musicNoteIndex = 0;
   let lastFootstepAt = 0;
+  let levelChallengeTimerId = 0;
   let audioUnavailable = false;
   let activePlayStartedAt = document.visibilityState === "visible" ? Date.now() : 0;
   let warningPlayed = savedProgress.challenge.status === "active" &&
@@ -539,7 +620,8 @@
         collectedCrystalIds: [],
         status: "complete",
         startScore: score,
-        finalScore: 0
+        finalScore: 0,
+        advancedChallenge: defaultLevelChallengeState(number)
       };
     });
     const levelOneComplete = completedLevelIds.includes(1);
@@ -548,7 +630,11 @@
       collectedCrystalIds: currentLevel === 1 ? collectedCrystalIds : [],
       status: levelOneComplete ? "complete" : "ready",
       startScore: score,
-      finalScore: levelOneComplete ? score : 0
+      finalScore: levelOneComplete ? score : 0,
+      advancedChallenge: defaultLevelChallengeState(
+        1,
+        "ready"
+      )
     };
 
     const highScores = {};
@@ -628,12 +714,42 @@
     });
     const runs = {};
     Object.entries(progress.runs).forEach(([number, run]) => {
+      const levelNumber = Number(number);
+      const levelChallenge = run.advancedChallenge;
+      const validChallenge = levelChallenge &&
+        ["ready", "active", "expired", "completed"].includes(levelChallenge.status) &&
+        Number.isFinite(levelChallenge.deadline) &&
+        levelChallenge.deadline >= 0 &&
+        Number.isSafeInteger(levelChallenge.remainingSeconds) &&
+        levelChallenge.remainingSeconds >= 0 &&
+        levelChallenge.remainingSeconds <= levels[levelNumber - 1].advancedChallenge.seconds &&
+        typeof levelChallenge.bonusClaimed === "boolean";
+      const advancedChallenge = validChallenge
+        ? { ...levelChallenge }
+        : defaultLevelChallengeState(
+          levelNumber,
+          run.status === "active" ? "expired" : "ready"
+        );
+      if (run.status === "complete" && advancedChallenge.status === "active") {
+        advancedChallenge.status = "ready";
+        advancedChallenge.deadline = 0;
+        advancedChallenge.remainingSeconds = levels[levelNumber - 1].advancedChallenge.seconds;
+        advancedChallenge.bonusClaimed = false;
+      } else if (
+        advancedChallenge.status === "active" &&
+        (run.status !== "active" || advancedChallenge.deadline <= Date.now())
+      ) {
+        advancedChallenge.status = "expired";
+        advancedChallenge.deadline = 0;
+        advancedChallenge.remainingSeconds = 0;
+      }
       runs[number] = {
         runNumber: run.runNumber,
         collectedCrystalIds: Array.from(new Set(run.collectedCrystalIds)),
         status: run.status,
         startScore: run.startScore,
-        finalScore: run.finalScore
+        finalScore: run.finalScore,
+        advancedChallenge
       };
     });
 
@@ -644,7 +760,8 @@
           collectedCrystalIds: [],
           status: "complete",
           startScore: saved.score,
-          finalScore: 0
+          finalScore: 0,
+          advancedChallenge: defaultLevelChallengeState(number)
         };
       }
     });
@@ -966,6 +1083,16 @@
       knownCrystalIds,
       collectedCrystalIds
     );
+    const savedRuns = saved.levelProgress && saved.levelProgress.runs;
+    const levelChallengeNeedsSave = !savedRuns || Array.from(levelProgress.runs).some(([number, run]) => {
+      const savedRun = savedRuns[number];
+      const savedLevelChallenge = savedRun && savedRun.advancedChallenge;
+      return !savedLevelChallenge ||
+        savedLevelChallenge.status !== run.advancedChallenge.status ||
+        savedLevelChallenge.deadline !== run.advancedChallenge.deadline ||
+        savedLevelChallenge.remainingSeconds !== run.advancedChallenge.remainingSeconds ||
+        savedLevelChallenge.bonusClaimed !== run.advancedChallenge.bonusClaimed;
+    });
     const puzzleProgress = normalizePuzzleProgress(saved.puzzleProgress);
     const dailyMissionProgress = normalizeDailyMissionProgress(saved.dailyMissionProgress);
     const playerProfile = normalizePlayerProfile(saved.playerProfile);
@@ -999,6 +1126,7 @@
       collectedCrystalIds,
       player: saved.player ? { x: saved.player.x, y: saved.player.y } : { ...initialPlayerPosition },
       levelProgress,
+      progressNeedsSave: levelChallengeNeedsSave,
       puzzleProgress,
       dailyMissionProgress,
       dailyMissionNeedsSave: !saved.dailyMissionProgress ||
@@ -1042,7 +1170,8 @@
             collectedCrystalIds: Array.from(run.collectedCrystalIds),
             status: run.status,
             startScore: run.startScore,
-            finalScore: run.finalScore
+            finalScore: run.finalScore,
+            advancedChallenge: { ...run.advancedChallenge }
           }
         ]))
       },
@@ -1503,6 +1632,40 @@
     return levels.find((level) => level.number === state.currentLevel);
   }
 
+  function renderLevelChallenge() {
+    const level = getCurrentLevel();
+    const run = state.levelRun;
+    const challenge = level.advancedChallenge;
+    const progress = Math.min(run.collectedCrystalIds.size, level.target);
+    const challengeState = run.advancedChallenge;
+    const remaining = challengeState.status === "active"
+      ? Math.max(0, Math.ceil((challengeState.deadline - Date.now()) / 1000))
+      : challengeState.status === "ready"
+        ? challenge.seconds
+        : challengeState.remainingSeconds;
+    const obstacleCount = Object.values(levelObstacleLayouts[state.currentLevel - 1])
+      .reduce((total, items) => total + items.length, 0);
+
+    levelChallengeName.textContent = challenge.name;
+    levelChallengeStatus.textContent = {
+      ready: "READY",
+      active: "IN PROGRESS",
+      expired: "TIME UP",
+      completed: "COMPLETE"
+    }[challengeState.status];
+    levelChallengeCopy.textContent = challengeState.status === "completed"
+      ? `Timed goal cleared. +${challenge.reward} bonus points added to your score.`
+      : challengeState.status === "expired"
+        ? "Bonus time expired. Keep collecting to finish the level, or replay for another timed run."
+        : `Collect ${level.target} crystals in ${formatTime(challenge.seconds)} for +${challenge.reward} points. Navigate ${obstacleCount} obstacles.`;
+    levelChallengeTimer.textContent = formatTime(remaining);
+    levelChallengeProgress.setAttribute("aria-valuemax", String(level.target));
+    levelChallengeProgress.setAttribute("aria-valuenow", String(progress));
+    levelChallengeProgressFill.style.width = `${(progress / level.target) * 100}%`;
+    levelChallengePanel.classList.toggle("is-complete", challengeState.status === "completed");
+    levelChallengePanel.classList.toggle("is-expired", challengeState.status === "expired");
+  }
+
   function renderLevelResult() {
     const level = getCurrentLevel();
     const run = state.levelRun;
@@ -1611,6 +1774,7 @@
       resourceValues[resource].textContent = String(amount);
     });
     renderLevelTitle();
+    renderLevelChallenge();
     renderLevelPath();
     renderLevelResult();
     renderPlayerStatus();
@@ -1620,9 +1784,15 @@
     renderDailyMissions();
     renderAchievements();
     renderPlayerDashboard();
-    if (dailyMissionsReset || state.dailyMissionNeedsSave || state.profileNeedsSave) {
+    if (
+      dailyMissionsReset ||
+      state.dailyMissionNeedsSave ||
+      state.profileNeedsSave ||
+      state.progressNeedsSave
+    ) {
       state.dailyMissionNeedsSave = false;
       state.profileNeedsSave = false;
+      state.progressNeedsSave = false;
       saveProgress();
     }
   }
@@ -2041,6 +2211,45 @@
     const minutes = Math.floor(seconds / 60);
     const remainder = seconds % 60;
     return `${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
+  }
+
+  function syncLevelChallengeTimer() {
+    const hasActiveChallenge = Array.from(state.levelProgress.runs.values()).some(
+      (run) => run.advancedChallenge.status === "active"
+    );
+    if (hasActiveChallenge && !levelChallengeTimerId) {
+      levelChallengeTimerId = window.setInterval(updateLevelChallengeTimer, 1000);
+    } else if (!hasActiveChallenge && levelChallengeTimerId) {
+      window.clearInterval(levelChallengeTimerId);
+      levelChallengeTimerId = 0;
+    }
+  }
+
+  function updateLevelChallengeTimer() {
+    let needsSave = false;
+    let currentRunChanged = false;
+    const now = Date.now();
+    state.levelProgress.runs.forEach((run) => {
+      const challenge = run.advancedChallenge;
+      if (challenge.status !== "active") return;
+      challenge.remainingSeconds = Math.max(0, Math.ceil((challenge.deadline - now) / 1000));
+      if (challenge.remainingSeconds === 0) {
+        challenge.status = "expired";
+        challenge.deadline = 0;
+        needsSave = true;
+        if (run === state.levelRun) {
+          currentRunChanged = true;
+          playSound("warning");
+          settlementStatus.textContent = "Bonus time expired — keep collecting to complete the level";
+          worldStatus.textContent = "Bonus timer expired. The level remains playable; replay to retry the timed bonus.";
+        }
+      } else if (run === state.levelRun) {
+        currentRunChanged = true;
+      }
+    });
+    if (needsSave) saveProgress();
+    if (currentRunChanged) renderLevelChallenge();
+    syncLevelChallengeTimer();
   }
 
   function renderChallenge() {
@@ -2539,6 +2748,53 @@
     context.restore();
   }
 
+  function drawLevelObstacles(time) {
+    const layout = levelObstacleLayouts[state.currentLevel - 1];
+    layout.walls.forEach((wall) => {
+      context.save();
+      context.shadowColor = "rgba(23, 30, 43, 0.4)";
+      context.shadowBlur = 9;
+      context.shadowOffsetY = 4;
+      roundedRect(wall.x, wall.y, wall.width, wall.height, 5, "#4d5364");
+      context.shadowBlur = 0;
+      context.shadowOffsetY = 0;
+      roundedRect(wall.x + 3, wall.y + 2, Math.max(4, wall.width - 6), Math.max(3, wall.height * 0.34), 3, "#858596");
+      context.fillStyle = "rgba(154, 222, 208, 0.72)";
+      context.beginPath();
+      context.arc(wall.x + wall.width / 2, wall.y + wall.height / 2, 2.2, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    });
+    layout.rocks.forEach((rock) => drawRock(rock.x, rock.y, rock.radius / 22));
+    layout.movers.forEach((mover) => {
+      const position = movingObstaclePosition(mover, time);
+      context.save();
+      context.translate(position.x, position.y);
+      context.rotate(Math.sin(time / 500 + mover.phase) * 0.16);
+      context.shadowColor = "rgba(120, 236, 218, 0.75)";
+      context.shadowBlur = 16;
+      context.fillStyle = "#69d8c6";
+      context.beginPath();
+      context.moveTo(0, -mover.radius);
+      context.lineTo(mover.radius * 0.72, -mover.radius * 0.12);
+      context.lineTo(mover.radius * 0.48, mover.radius * 0.78);
+      context.lineTo(0, mover.radius);
+      context.lineTo(-mover.radius * 0.48, mover.radius * 0.78);
+      context.lineTo(-mover.radius * 0.72, -mover.radius * 0.12);
+      context.closePath();
+      context.fill();
+      context.shadowBlur = 0;
+      context.fillStyle = "rgba(235, 255, 247, 0.82)";
+      context.beginPath();
+      context.moveTo(0, -mover.radius * 0.68);
+      context.lineTo(mover.radius * 0.28, 0);
+      context.lineTo(0, mover.radius * 0.55);
+      context.closePath();
+      context.fill();
+      context.restore();
+    });
+  }
+
   function drawWorld(time) {
     const ctx = context;
     ctx.clearRect(0, 0, world.width, world.height);
@@ -2617,6 +2873,7 @@
     drawHut(425, 446, 0.72, "#926943");
     drawHut(578, 443, 0.78, "#a3774a");
     trees.slice(8).forEach(([x, y, scale]) => drawTree(x, y, scale, time));
+    drawLevelObstacles(time);
     crystalDefinitions.forEach((crystal) => drawCrystal(crystal, time));
     drawCollectionEffects(time);
     drawPlayer(time);
@@ -2663,14 +2920,35 @@
     state.player.facingX = directionX;
     state.player.facingY = directionY;
 
-    const nextX = Math.max(
+    const desiredX = Math.max(
       playerRadius,
       Math.min(world.width - playerRadius, state.player.x + directionX * playerSpeed * deltaSeconds)
     );
-    const nextY = Math.max(
+    const desiredY = Math.max(
       playerRadius,
       Math.min(world.height - playerRadius, state.player.y + directionY * playerSpeed * deltaSeconds)
     );
+    const obstacles = obstaclesForLevel(state.currentLevel);
+    const canMoveHorizontally = canMoveTo(
+      desiredX,
+      state.player.y,
+      state.player.x,
+      state.player.y,
+      obstacles
+    );
+    const nextX = canMoveHorizontally ? desiredX : state.player.x;
+    const canMoveVertically = canMoveTo(
+      nextX,
+      desiredY,
+      state.player.x,
+      state.player.y,
+      obstacles
+    );
+    const nextY = canMoveVertically ? desiredY : state.player.y;
+    if ((!canMoveHorizontally || !canMoveVertically) && performance.now() - state.lastObstacleNoticeAt > 1800) {
+      state.lastObstacleNoticeAt = performance.now();
+      worldStatus.textContent = "A crystal obstacle blocks the way — steer around it.";
+    }
     state.player.isMoving = nextX !== state.player.x || nextY !== state.player.y;
 
     if (state.player.isMoving) {
@@ -2736,7 +3014,8 @@
       collectedCrystalIds: new Set(),
       status: "ready",
       startScore: state.score,
-      finalScore: 0
+      finalScore: 0,
+      advancedChallenge: defaultLevelChallengeState(number)
     };
     state.levelProgress.runs.set(number, state.levelRun);
     levelNotification.hidden = true;
@@ -2745,6 +3024,7 @@
     saveProgress();
     renderGameState();
     drawWorld(state.lastTime);
+    syncLevelChallengeTimer();
   }
 
   function startLevelRun() {
@@ -2756,11 +3036,20 @@
       state.levelRun.startScore = state.score;
       state.levelRun.finalScore = 0;
       state.levelRun.status = "active";
+      const challenge = getCurrentLevel().advancedChallenge;
+      state.levelRun.advancedChallenge = {
+        status: "active",
+        deadline: Date.now() + challenge.seconds * 1000,
+        remainingSeconds: challenge.seconds,
+        bonusClaimed: false
+      };
     }
     state.started = true;
+    updateLevelChallengeTimer();
     saveProgress();
     renderGameState();
     drawWorld(state.lastTime);
+    syncLevelChallengeTimer();
     return true;
   }
 
@@ -2768,13 +3057,36 @@
     if (!startLevelRun()) return;
     const level = getCurrentLevel();
     settlementStatus.textContent = `Level ${level.number} started — collect ${level.target} crystals`;
-    worldStatus.textContent = `${level.title}: collect ${level.target} crystals to complete the level`;
+    worldStatus.textContent = state.levelRun.advancedChallenge.status === "expired"
+      ? `${level.title}: bonus time has expired. Keep collecting nearby crystals to complete the level.`
+      : `${level.title}: move close to ${level.target} crystals, avoid obstacles, and collect them before the bonus timer ends`;
     handleAudioGesture();
   }
 
   function completeLevel() {
     const level = getCurrentLevel();
     if (state.levelRun.status !== "active" || state.levelRun.collectedCrystalIds.size < level.target) return;
+
+    const levelChallenge = state.levelRun.advancedChallenge;
+    let challengeBonusAwarded = false;
+    if (levelChallenge.status === "active") {
+      levelChallenge.remainingSeconds = Math.max(
+        0,
+        Math.ceil((levelChallenge.deadline - Date.now()) / 1000)
+      );
+      if (levelChallenge.remainingSeconds > 0 && !levelChallenge.bonusClaimed) {
+        levelChallenge.status = "completed";
+        levelChallenge.bonusClaimed = true;
+        levelChallenge.deadline = 0;
+        awardGameplayPoints(level.advancedChallenge.reward);
+        challengeBonusAwarded = true;
+        playSound("reward");
+      } else {
+        levelChallenge.status = "expired";
+        levelChallenge.deadline = 0;
+        levelChallenge.remainingSeconds = 0;
+      }
+    }
 
     const finalScore = Math.max(0, state.score - state.levelRun.startScore);
     state.levelRun.status = "complete";
@@ -2794,13 +3106,17 @@
 
     playSound("level");
     levelNotification.hidden = false;
+    const bonusMessage = challengeBonusAwarded
+      ? ` Timed challenge cleared: +${level.advancedChallenge.reward} bonus points.`
+      : "";
     levelNotification.textContent = unlockedNext
-      ? `Level ${level.number + 1} unlocked! ${levels[level.number].title} is ready.`
-      : `Level ${level.number} complete! Your progress has been saved.`;
+      ? `Level ${level.number + 1} unlocked! ${levels[level.number].title} is ready.${bonusMessage}`
+      : `Level ${level.number} complete! Your progress has been saved.${bonusMessage}`;
     settlementStatus.textContent = `${level.title} complete! Final score: ${finalScore}`;
     worldStatus.textContent = `Victory! ${level.target} crystals collected`;
     saveProgress();
     renderGameState();
+    syncLevelChallengeTimer();
     if (state.challenge.status !== "active") stopMusic();
   }
 
@@ -2808,6 +3124,7 @@
     state.levelRun.status = "ready";
     state.levelRun.collectedCrystalIds = new Set();
     state.levelRun.finalScore = 0;
+    state.levelRun.advancedChallenge = defaultLevelChallengeState(state.currentLevel);
     state.started = false;
     state.keysDown.clear();
     levelNotification.hidden = true;
@@ -2876,6 +3193,15 @@
     if (state.levelRun.collectedCrystalIds.has(crystal.id)) {
       renderPlayerStatus();
       worldStatus.textContent = `${crystal.name} was already collected in this level`;
+      return;
+    }
+
+    const pickupDistance = Math.hypot(
+      state.player.x - crystal.x,
+      state.player.y - crystal.y
+    );
+    if (pickupDistance > playerRadius + crystal.size + 12) {
+      worldStatus.textContent = `${crystal.name} is too far away. Move closer, then click it to collect.`;
       return;
     }
 
@@ -3340,5 +3666,6 @@
       state.challenge.timerId = window.setInterval(updateChallengeTimer, 1000);
     }
   }
+  updateLevelChallengeTimer();
   state.animationFrame = window.requestAnimationFrame(animate);
 })();

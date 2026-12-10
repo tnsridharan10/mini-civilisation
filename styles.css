@@ -278,6 +278,19 @@ button { font: inherit; }
 .muted { color: var(--muted); }
 .small-copy { margin: 0; font-size: 10px; }
 
+.level-challenge { margin-top: 15px; padding: 12px; border: 1px solid rgba(147, 205, 194, 0.19); border-radius: 9px; background: linear-gradient(135deg, rgba(33, 75, 67, 0.48), rgba(32, 54, 50, 0.46)); }
+.level-challenge-heading, .level-challenge-timer { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.level-challenge-heading .eyebrow { margin: 0; font-size: 7px; }
+.level-challenge-heading > span { color: #b7d982; font-size: 7px; font-weight: 800; letter-spacing: 0.1em; }
+.level-challenge h2 { margin: 7px 0 4px; color: #e7f2de; font-family: "Manrope", sans-serif; font-size: 12px; }
+.level-challenge-copy { min-height: 29px; margin: 0; color: #b4c5b6; font-size: 8px; line-height: 1.5; }
+.level-challenge-timer { margin-top: 9px; color: #b4c5b6; font-size: 8px; }
+.level-challenge-timer strong { color: #f0df9e; font-size: 13px; font-variant-numeric: tabular-nums; }
+.level-challenge-progress { height: 4px; margin-top: 7px; overflow: hidden; border-radius: 5px; background: rgba(230, 238, 210, 0.12); }
+.level-challenge-progress span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #74c9b8, #c3d66a); transition: width 180ms ease; }
+.level-challenge.is-complete .level-challenge-heading > span { color: #c3d66a; }
+.level-challenge.is-expired .level-challenge-heading > span { color: #f2a58b; }
+
 .panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .panel-heading h2 { margin: 0; font-family: "Manrope", sans-serif; font-size: 13px; font-weight: 700; }
 .live-indicator { color: #bdd17a; font-size: 8px; letter-spacing: 0.08em; }

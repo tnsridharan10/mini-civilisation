@@ -31,6 +31,21 @@
               <span class="progress-fill" id="level-progress-fill"></span>
             </div>
             <p class="muted small-copy" id="level-meta">Easy · Collect 5 crystals</p>
+            <section class="level-challenge" aria-labelledby="level-challenge-name">
+              <div class="level-challenge-heading">
+                <p class="eyebrow">ADVANCED CHALLENGE</p>
+                <span id="level-challenge-status" aria-live="polite">READY</span>
+              </div>
+              <h2 id="level-challenge-name">First Facets</h2>
+              <p class="level-challenge-copy" id="level-challenge-copy"></p>
+              <div class="level-challenge-timer">
+                <span>Bonus time</span>
+                <strong id="level-challenge-timer">03:00</strong>
+              </div>
+              <div class="level-challenge-progress" id="level-challenge-progress" role="progressbar" aria-label="Advanced challenge crystal progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0">
+                <span id="level-challenge-progress-fill"></span>
+              </div>
+            </section>
           </div>
 
           <div class="panel score-panel">
@@ -108,14 +123,14 @@
             <div class="world-coordinates"><span class="coordinate-dot"></span> GEODE VALLEY <span class="coordinate-divider">/</span> DAY 1</div>
           </div>
           <div class="world-frame">
-            <canvas id="game-canvas" tabindex="0" aria-describedby="movement-instructions" aria-label="A green valley settlement with trees, rocks, glowing crystals, and a moving explorer">
+            <canvas id="game-canvas" tabindex="0" aria-describedby="movement-instructions" aria-label="A green valley settlement with trees, rocks, glowing crystals, geode barriers, moving hazards, and an explorer">
               Your browser does not support HTML Canvas.
             </canvas>
             <div class="world-caption"><span class="caption-pin" aria-hidden="true">⌖</span> THE FIRST SETTLEMENT</div>
             <div class="world-status" id="world-status" aria-live="polite">Click a glowing crystal to collect it</div>
           </div>
           <div class="world-controls">
-            <p id="movement-instructions"><span class="control-spark" aria-hidden="true">✦</span> Move with Arrow keys or W A S D. Hover to select, click to collect.</p>
+            <p id="movement-instructions"><span class="control-spark" aria-hidden="true">✦</span> Move with Arrow keys or W A S D. Navigate around obstacles, then click a nearby crystal to collect it.</p>
             <span class="view-label"><span aria-hidden="true">◉</span> OVERVIEW</span>
           </div>
         </section>

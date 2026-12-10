@@ -1,6 +1,6 @@
 # Mini Civilization
 
-Phase 10 of the G1123 Geode Pantograph browser game.
+Phase 11 of the G1123 Geode Pantograph browser game.
 
 ## Run locally
 
@@ -12,12 +12,18 @@ required.
 
 Select any unlocked level and collect its crystal target to complete it. The
 game includes ten levels with gradually increasing targets and Easy, Normal,
-Medium, Hard, and Expert difficulties. Completing a level saves its completion
-and highest score, unlocks the next level, and offers Next Level and Replay
-Level actions.
+Medium, Hard, and Expert difficulties. Each level has a distinct timed crystal
+objective and a growing set of static barriers and moving hazards. Move with
+the arrow keys or WASD, navigate around obstacles, and click crystals only
+when the explorer is nearby. Completing the timed objective awards a level
+bonus; if time expires, the level remains playable and can still be
+completed normally. Replaying a level starts a fresh timed run.
 
-Crystal inventory, civilization score, resources, player position, level runs,
-level unlocks, completed levels, and high scores are saved in browser storage.
+Completing a level saves its completion and highest score, unlocks the next
+level, and offers Next Level and Replay Level actions. Crystal inventory,
+civilization score, resources, player position, level runs, level unlocks,
+completed levels, and high scores are saved in browser storage.
+
 Replaying a level starts a fresh level run without clearing the overall score
 or inventory. The timed crystal challenges and sound settings from earlier
 phases remain available.
