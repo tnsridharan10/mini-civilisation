@@ -1,6 +1,6 @@
-# Mini Civilization
+# G1123 – Geode Pantograph
 
-Phase 19 of the G1123 Geode Pantograph browser game.
+Phase 20 final integration of the G1123 – Geode Pantograph browser game.
 
 ## Run locally
 
@@ -35,7 +35,12 @@ can add bonuses. The completion summary includes score, crystals, crystal
 points, time, bonus points, and newly unlocked achievements.
 
 Replaying a level starts a fresh level run without clearing the overall score
-or inventory. Timed crystal challenges and sound settings remain available.
+or inventory. Pause & Save pauses the current run without resetting progress.
+Timed crystal challenges and sound settings remain available.
+
+A crystal can satisfy a replay's level objective, but its score, inventory
+quantity, achievement progress, and discovery statistics are awarded only on
+the first collection. This prevents farming rewards by replaying levels.
 
 ## Audio
 
@@ -167,3 +172,13 @@ or crystal inventory.
 - `index.html` contains the game interface, audio settings, power-up and crystal inventories, game shop, local leaderboard, level and performance dashboards, level summary, login rewards, missions, achievements, geode studio, and canvases.
 - `styles.css` contains the responsive layout, profile, reward, shop and leaderboard cards, power-up controls, charts, level cards, drawing tools, badges, and visual styling.
 - `game.js` handles gameplay, timers, scoring, power-ups, crystal purchases, local ranking, profile, login rewards and statistics, level and puzzle progression, missions, achievements, drawing, saving, challenges, and procedural audio.
+
+## Final integration
+
+The final release keeps gameplay and profile data in the existing browser save.
+The fifteen levels include the five distinct late-game environments; level
+selection, completion, replay, power-ups, challenges, rewards, shop, profile,
+achievements, leaderboard, and the drawing studio are available from the same
+page. Music and sound preferences use their existing separate browser setting.
+The leaderboard is local to this browser and is not a shared multiplayer
+ranking. No build step, external assets, or real-money purchases are required.

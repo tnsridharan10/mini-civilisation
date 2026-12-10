@@ -5866,24 +5866,28 @@
       return false;
     }
 
+    const isNewDiscovery = !state.collectedCrystalIds.has(crystal.id);
     state.levelRun.collectedCrystalIds.add(crystal.id);
-    state.collectedCrystalIds.add(crystal.id);
-    state.gameStatistics.totalCrystalFinds += 1;
-    const crystalCategory = crystalScoreCategory(crystal.typeId);
-    if (crystalCategory) state.gameStatistics.crystalTypeCounts[crystalCategory] += 1;
-    state.gameStatistics.crystalCollectionRecords.push({
-      id: crystal.id,
-      date: localDateKey()
-    });
-    if (state.gameStatistics.crystalCollectionRecords.length > 20) {
-      state.gameStatistics.crystalCollectionRecords.shift();
+    let awardedPoints = 0;
+    if (isNewDiscovery) {
+      state.collectedCrystalIds.add(crystal.id);
+      state.gameStatistics.totalCrystalFinds += 1;
+      const crystalCategory = crystalScoreCategory(crystal.typeId);
+      if (crystalCategory) state.gameStatistics.crystalTypeCounts[crystalCategory] += 1;
+      state.gameStatistics.crystalCollectionRecords.push({
+        id: crystal.id,
+        date: localDateKey()
+      });
+      if (state.gameStatistics.crystalCollectionRecords.length > 20) {
+        state.gameStatistics.crystalCollectionRecords.shift();
+      }
+      const scoreMultiplier = hasActivePowerUp("double-score") ? 2 : 1;
+      awardedPoints = awardGameplayPoints(crystal.reward);
+      state.levelRun.crystalPoints += type.points * scoreMultiplier;
+      state.levelRun.bonusPoints += (type.bonus + crystal.specialBonus) * scoreMultiplier;
+      advanceDailyMission("crystals", 1);
+      unlockEligibleAchievements();
     }
-    const scoreMultiplier = hasActivePowerUp("double-score") ? 2 : 1;
-    const awardedPoints = awardGameplayPoints(crystal.reward);
-    state.levelRun.crystalPoints += type.points * scoreMultiplier;
-    state.levelRun.bonusPoints += (type.bonus + crystal.specialBonus) * scoreMultiplier;
-    advanceDailyMission("crystals", 1);
-    unlockEligibleAchievements();
     playSound("crystal", type);
     if (type.points >= 20) playSound("bonus");
     state.collectionEffects.push({
@@ -5898,7 +5902,9 @@
       crystal.bonus ? `${type.rarity} bonus: +${crystal.bonus}` : "",
       crystal.specialBonus ? `special geode bonus: +${crystal.specialBonus}` : ""
     ].filter(Boolean).join("; ");
-    const message = `${crystal.name} collected! +${awardedPoints} points${bonusMessage ? ` (${bonusMessage})` : ""}`;
+    const message = isNewDiscovery
+      ? `${crystal.name} collected! +${awardedPoints} points${bonusMessage ? ` (${bonusMessage})` : ""}`
+      : `${crystal.name} collected again for this level. No duplicate points or inventory awarded.`;
     settlementStatus.textContent = message;
     worldStatus.textContent = message;
     checkChallengeProgress();
