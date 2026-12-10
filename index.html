@@ -309,6 +309,7 @@
               <div><dt>Completed levels</dt><dd id="profile-completed-levels">0 / 15</dd></div>
               <div><dt>Missions completed</dt><dd id="profile-mission-count">0</dd></div>
               <div><dt>Achievements</dt><dd id="profile-achievement-count">0 / 12</dd></div>
+              <div><dt>Latest reward</dt><dd id="profile-latest-reward">No rewards yet</dd></div>
               <div><dt>Puzzles completed</dt><dd id="profile-puzzle-count">0</dd></div>
             </dl>
             <button class="button button-secondary profile-edit-button" id="edit-profile-button" type="button">Edit profile</button>
@@ -433,6 +434,49 @@
             <ol class="crystal-record-list" id="crystal-record-list" aria-label="Recent crystal collection records"></ol>
           </section>
         </div>
+      </section>
+
+      <section class="panel daily-rewards-panel" id="daily-rewards-panel" aria-labelledby="daily-rewards-heading">
+        <div class="panel-heading">
+          <h2 id="daily-rewards-heading">Daily Login Rewards</h2>
+          <span class="mission-reset-label" id="daily-reward-day-label">DAY 1 / 7</span>
+        </div>
+        <p class="dashboard-intro">Claim once each day to build your streak. Seven consecutive claims unlock an exclusive weekly crystal bonus.</p>
+        <div class="daily-rewards-layout">
+          <div class="daily-rewards-main">
+            <div class="daily-reward-featured" id="daily-reward-featured">
+              <div>
+                <span class="daily-reward-eyebrow">TODAY'S REWARD</span>
+                <strong id="daily-reward-title">10 Ruby Crystals</strong>
+                <p id="daily-reward-description">Claim today's login reward to add it to your inventory.</p>
+              </div>
+              <button class="button button-primary" id="claim-daily-reward" type="button">Claim reward</button>
+            </div>
+            <ol class="daily-reward-calendar" id="daily-reward-calendar" aria-label="Seven-day login reward calendar"></ol>
+            <section class="weekly-reward-card" aria-labelledby="weekly-reward-heading">
+              <div class="weekly-reward-heading">
+                <h3 id="weekly-reward-heading">Weekly Crystal Bonus</h3>
+                <strong id="weekly-reward-count">0 / 7 claims</strong>
+              </div>
+              <div class="weekly-reward-track" id="weekly-reward-progress" role="progressbar" aria-label="Weekly reward progress" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0">
+                <span id="weekly-reward-fill"></span>
+              </div>
+              <p id="weekly-reward-copy">Claim seven days in a row to earn 1 exclusive Prismatic Crystal and 100 bonus points.</p>
+            </section>
+          </div>
+          <aside class="daily-reward-history" aria-labelledby="reward-history-heading">
+            <h3 id="reward-history-heading">Reward History</h3>
+            <dl class="daily-reward-facts">
+              <div><dt>Total rewards claimed</dt><dd id="daily-rewards-total">0</dd></div>
+              <div><dt>Current login streak</dt><dd id="daily-reward-streak">0 days</dd></div>
+              <div><dt>Weekly progress</dt><dd id="daily-reward-weekly-progress">0 / 7</dd></div>
+              <div><dt>Last claimed reward</dt><dd id="daily-reward-last">None yet</dd></div>
+              <div><dt>Next available reward</dt><dd id="daily-reward-next">10 Ruby Crystals</dd></div>
+            </dl>
+            <ol class="latest-rewards-list" id="latest-rewards-list" aria-label="Latest rewards"></ol>
+          </aside>
+        </div>
+        <p class="daily-reward-notification" id="daily-reward-notification" aria-live="polite" role="status">Today's reward is ready to claim.</p>
       </section>
 
       <section class="progress-dashboard" aria-label="Daily missions and achievements">

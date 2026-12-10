@@ -23,6 +23,18 @@
   to { opacity: 1; transform: translateX(0) scale(1); }
 }
 
+@keyframes reward-claim-burst {
+  0% { transform: scale(1); box-shadow: 0 0 0 rgba(195, 214, 106, 0); }
+  45% { transform: scale(1.025); box-shadow: 0 0 30px rgba(195, 214, 106, 0.3); }
+  100% { transform: scale(1); box-shadow: 0 0 0 rgba(195, 214, 106, 0); }
+}
+
+@keyframes mystery-reveal {
+  0% { opacity: 0.45; transform: rotateY(0) scale(0.97); }
+  60% { opacity: 1; transform: rotateY(12deg) scale(1.035); }
+  100% { transform: rotateY(0) scale(1); }
+}
+
 .player-dashboard { display: grid; gap: 16px; margin: 0 0 32px; }
 .dashboard-title { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 2px 2px 0; }
 .dashboard-title .eyebrow { margin: 0 0 6px; color: #b9a2f1; font-size: 8px; font-weight: 800; letter-spacing: 0.13em; }
@@ -122,6 +134,46 @@
 .reward-toast strong { display: block; margin-bottom: 4px; color: #e7efcf; font-size: 9px; }
 .reward-toast.achievement-toast strong { color: #dacbff; }
 .reward-toast span { color: #afbea9; font-size: 8px; line-height: 1.45; }
+
+.daily-rewards-panel { margin: 0 0 16px; }
+.daily-rewards-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.8fr); gap: 14px; align-items: start; }
+.daily-rewards-main { min-width: 0; }
+.daily-reward-featured { min-height: 100px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px; border: 1px solid rgba(195, 214, 106, 0.26); border-radius: 9px; background: radial-gradient(ellipse at 86% 30%, rgba(195, 214, 106, 0.12), transparent 40%), rgba(8, 24, 19, 0.3); }
+.daily-reward-featured > div { min-width: 0; }
+.daily-reward-eyebrow { display: block; margin-bottom: 6px; color: #b9d375; font-size: 7px; font-weight: 800; letter-spacing: 0.13em; }
+.daily-reward-featured strong { display: block; color: #eff3d9; font-family: "Manrope", sans-serif; font-size: 14px; }
+.daily-reward-featured p { margin: 5px 0 0; color: #aab8a7; font-size: 8px; line-height: 1.5; }
+.daily-reward-featured .button { min-width: 120px; min-height: 34px; flex: 0 0 auto; padding: 7px 10px; font-size: 8px; }
+.daily-reward-featured .button:disabled { border-color: rgba(195, 214, 106, 0.2); background: rgba(195, 214, 106, 0.08); color: #a8b294; cursor: default; opacity: 0.8; }
+.daily-rewards-panel.is-rewarding .daily-reward-featured { animation: reward-claim-burst 700ms ease-out; }
+.daily-rewards-panel.is-mystery-opening .daily-reward-featured strong { animation: mystery-reveal 700ms ease-out; }
+.daily-reward-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 10px 0; padding: 0; list-style: none; }
+.daily-reward-day { min-width: 0; min-height: 63px; display: grid; align-content: space-between; gap: 5px; padding: 7px; border: 1px solid rgba(200, 220, 187, 0.1); border-radius: 7px; background: rgba(8, 24, 19, 0.2); opacity: 0.62; }
+.daily-reward-day.available { border-color: rgba(195, 214, 106, 0.48); background: rgba(195, 214, 106, 0.09); opacity: 1; box-shadow: inset 0 0 12px rgba(195, 214, 106, 0.05); }
+.daily-reward-day.claimed { border-color: rgba(131, 182, 107, 0.32); opacity: 1; }
+.daily-reward-day strong { color: #dce8d1; font-size: 7px; }
+.daily-reward-day span { overflow: hidden; color: #9bab9d; font-size: 7px; line-height: 1.35; text-overflow: ellipsis; }
+.daily-reward-day.available span { color: #d7e89a; }
+.daily-reward-day.claimed span { color: #a9bd7a; }
+.weekly-reward-card { padding: 10px; border: 1px solid rgba(190, 160, 255, 0.18); border-radius: 8px; background: rgba(28, 29, 47, 0.24); }
+.weekly-reward-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.weekly-reward-heading h3, .daily-reward-history h3 { margin: 0; color: #e4d7ff; font-size: 9px; }
+.weekly-reward-heading strong { color: #c9b9f1; font-size: 8px; white-space: nowrap; }
+.weekly-reward-track { height: 5px; margin-top: 8px; overflow: hidden; border-radius: 8px; background: rgba(234, 241, 220, 0.1); }
+.weekly-reward-track span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #9b8cff, #d6bcff); transition: width 240ms ease; }
+.weekly-reward-card p { margin: 7px 0 0; color: #a7a5b8; font-size: 7px; line-height: 1.45; }
+.daily-reward-history { min-width: 0; padding: 11px; border: 1px solid rgba(200, 220, 187, 0.1); border-radius: 8px; background: rgba(8, 24, 19, 0.18); }
+.daily-reward-history h3 { color: #e3edcc; }
+.daily-reward-facts { display: grid; gap: 5px; margin: 9px 0; }
+.daily-reward-facts div { min-width: 0; display: flex; justify-content: space-between; gap: 8px; padding-bottom: 5px; border-bottom: 1px solid rgba(200, 220, 187, 0.06); }
+.daily-reward-facts dt { color: #93a295; font-size: 7px; }
+.daily-reward-facts dd { overflow: hidden; margin: 0; color: #d7e89a; font-size: 7px; font-weight: 700; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.latest-rewards-list { display: grid; gap: 5px; margin: 8px 0 0; padding: 0; list-style: none; }
+.latest-rewards-list li { display: grid; gap: 2px; padding-left: 7px; border-left: 2px solid rgba(195, 214, 106, 0.35); }
+.latest-rewards-list strong { color: #dce8d1; font-size: 7px; }
+.latest-rewards-list span { color: #93a295; font-size: 7px; line-height: 1.35; }
+.latest-rewards-empty { color: #93a295; font-size: 7px; }
+.daily-reward-notification { min-height: 15px; margin: 9px 0 0; color: #c8d993; font-size: 8px; line-height: 1.45; }
 
 .studio-panel {
   margin: 0 0 32px;
@@ -520,6 +572,10 @@ button { font: inherit; }
   .sidebar-right { grid-column: auto; grid-template-columns: 1fr; }
   .studio-panel { padding: 16px; }
   .profile-dashboard-grid, .performance-records, .statistics-chart-grid { grid-template-columns: minmax(0, 1fr); }
+  .daily-rewards-layout { grid-template-columns: minmax(0, 1fr); }
+  .daily-reward-calendar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .daily-reward-featured { align-items: stretch; flex-direction: column; gap: 10px; }
+  .daily-reward-featured .button { width: 100%; }
   .statistics-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .progress-dashboard { grid-template-columns: minmax(0, 1fr); }
   .studio-layout { grid-template-columns: minmax(0, 1fr); }
@@ -545,6 +601,7 @@ button { font: inherit; }
   .dashboard-title { align-items: flex-start; flex-direction: column; gap: 5px; }
   .statistics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .profile-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .daily-reward-calendar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .level-performance-row { grid-template-columns: minmax(0, 1fr) auto; }
   .level-performance-row .record-attempts { grid-column: 2; }
   .achievement-list { grid-template-columns: minmax(0, 1fr); }
@@ -561,5 +618,5 @@ button { font: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
-  .challenge-timer.warning, .level-notification, .level-result, .reward-toast { animation: none; }
+  .challenge-timer.warning, .level-notification, .level-result, .reward-toast, .daily-rewards-panel.is-rewarding .daily-reward-featured, .daily-rewards-panel.is-mystery-opening .daily-reward-featured strong { animation: none; }
 }

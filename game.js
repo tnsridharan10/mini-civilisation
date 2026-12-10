@@ -121,6 +121,7 @@
   const profileMissionCount = document.querySelector("#profile-mission-count");
   const profileAchievementCount = document.querySelector("#profile-achievement-count");
   const profilePuzzleCount = document.querySelector("#profile-puzzle-count");
+  const profileLatestReward = document.querySelector("#profile-latest-reward");
   const profileResetButton = document.querySelector("#profile-reset-button");
   const editProfileButton = document.querySelector("#edit-profile-button");
   const profileCustomization = document.querySelector("#profile-customization");
@@ -131,6 +132,24 @@
   const characterColor = document.querySelector("#character-color");
   const characterAccessory = document.querySelector("#character-accessory");
   const characterEffect = document.querySelector("#character-effect");
+  const dailyRewardsPanel = document.querySelector("#daily-rewards-panel");
+  const dailyRewardDayLabel = document.querySelector("#daily-reward-day-label");
+  const dailyRewardFeatured = document.querySelector("#daily-reward-featured");
+  const dailyRewardTitle = document.querySelector("#daily-reward-title");
+  const dailyRewardDescription = document.querySelector("#daily-reward-description");
+  const claimDailyRewardButton = document.querySelector("#claim-daily-reward");
+  const dailyRewardCalendar = document.querySelector("#daily-reward-calendar");
+  const weeklyRewardCount = document.querySelector("#weekly-reward-count");
+  const weeklyRewardProgress = document.querySelector("#weekly-reward-progress");
+  const weeklyRewardFill = document.querySelector("#weekly-reward-fill");
+  const weeklyRewardCopy = document.querySelector("#weekly-reward-copy");
+  const dailyRewardsTotal = document.querySelector("#daily-rewards-total");
+  const dailyRewardStreak = document.querySelector("#daily-reward-streak");
+  const dailyRewardWeeklyProgress = document.querySelector("#daily-reward-weekly-progress");
+  const dailyRewardLast = document.querySelector("#daily-reward-last");
+  const dailyRewardNext = document.querySelector("#daily-reward-next");
+  const latestRewardsList = document.querySelector("#latest-rewards-list");
+  const dailyRewardNotification = document.querySelector("#daily-reward-notification");
   const levelPerformanceList = document.querySelector("#level-performance-list");
   const crystalRecordList = document.querySelector("#crystal-record-list");
   const scoreChartLine = document.querySelector("#score-chart-line");
@@ -559,9 +578,29 @@
     { id: "legacy-citrine", name: "Citrine", description: "A golden stone warmed by the valley sun.", rarity: "Common", points: 10, bonus: 0, color: "#f4ce69" },
     { id: "legacy-aquamarine", name: "Aquamarine", description: "A cool blue-green crystal from a hidden spring.", rarity: "Uncommon", points: 10, bonus: 0, color: "#67d6d1" },
     { id: "legacy-geode-heart", name: "Geode Heart", description: "A luminous cluster gathered from the central geode.", rarity: "Rare", points: 20, bonus: 0, color: "#9b8cff" },
-    { id: "legacy-moonstone", name: "Moonstone", description: "A pale crystal with a gentle pearly sheen.", rarity: "Uncommon", points: 10, bonus: 0, color: "#b9e5e8" }
+    { id: "legacy-moonstone", name: "Moonstone", description: "A pale crystal with a gentle pearly sheen.", rarity: "Uncommon", points: 10, bonus: 0, color: "#b9e5e8" },
+    { id: "prismatic", name: "Prismatic Crystal", description: "An exclusive crystal earned through a full week of daily discoveries.", rarity: "Exclusive", points: 0, bonus: 0, color: "#d9c2ff", rewardOnly: true }
   ];
   const crystalTypesById = new Map(crystalTypes.map((type) => [type.id, type]));
+  const dailyRewardCrystalIds = ["ruby", "sapphire", "emerald", "amethyst", "diamond", "prismatic"];
+  const dailyLoginRewards = [
+    { day: 1, title: "10 Ruby Crystals", crystal: "ruby", quantity: 10 },
+    { day: 2, title: "15 Sapphire Crystals", crystal: "sapphire", quantity: 15 },
+    { day: 3, title: "20 Emerald Crystals", crystal: "emerald", quantity: 20 },
+    { day: 4, title: "25 Amethyst Crystals", crystal: "amethyst", quantity: 25 },
+    { day: 5, title: "2 Diamond Crystals", crystal: "diamond", quantity: 2 },
+    { day: 6, title: "50 Bonus Points", points: 50 },
+    { day: 7, title: "Special Mystery Reward", mystery: true }
+  ];
+  const mysteryRewardOptions = [
+    { crystal: "ruby", quantity: 3, title: "Ruby Cache" },
+    { crystal: "sapphire", quantity: 2, title: "Sapphire Cache" },
+    { crystal: "emerald", quantity: 2, title: "Emerald Cache" },
+    { crystal: "amethyst", quantity: 1, title: "Amethyst Cache" },
+    { crystal: "diamond", quantity: 1, title: "Diamond Cache" },
+    { points: 75, title: "Mystery Bonus Score" }
+  ];
+  const weeklyReward = { crystal: "prismatic", quantity: 1, points: 100 };
   function createCrystal(id, typeId, x, y, size, phase, options = {}) {
     const type = crystalTypesById.get(typeId);
     if (!type) throw new Error(`Unknown crystal type: ${typeId}`);
@@ -713,6 +752,12 @@
       completedPuzzleIds: new Set(savedProgress.dailyMissionProgress.completedPuzzleIds)
     },
     dailyMissionNeedsSave: Boolean(savedProgress.dailyMissionNeedsSave),
+    dailyRewardProgress: {
+      ...savedProgress.dailyRewardProgress,
+      bonusCrystals: { ...savedProgress.dailyRewardProgress.bonusCrystals },
+      history: savedProgress.dailyRewardProgress.history.map((entry) => ({ ...entry }))
+    },
+    dailyRewardNeedsSave: Boolean(savedProgress.dailyRewardNeedsSave),
     achievementProgress: {
       unlockedIds: new Set(savedProgress.achievementProgress.unlockedIds),
       puzzlesCompleted: savedProgress.achievementProgress.puzzlesCompleted,
@@ -1182,6 +1227,86 @@
     return { date: today, values, completedMissionIds, completedPuzzleIds };
   }
 
+  function isValidLocalDateKey(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(`${value}T00:00:00`);
+    return !Number.isNaN(date.getTime()) && localDateKey(date) === value;
+  }
+
+  function defaultDailyRewardProgress() {
+    return {
+      lastClaimDate: "",
+      currentStreak: 0,
+      totalClaims: 0,
+      weeklyClaimCount: 0,
+      weeklyRewardsClaimed: 0,
+      mysteryRewardsClaimed: 0,
+      bonusCrystals: Object.fromEntries(dailyRewardCrystalIds.map((id) => [id, 0])),
+      history: []
+    };
+  }
+
+  function normalizeDailyRewardProgress(progress) {
+    const defaults = defaultDailyRewardProgress();
+    if (!progress || typeof progress !== "object" || Array.isArray(progress)) return defaults;
+
+    const normalized = {
+      ...defaults,
+      lastClaimDate: progress.lastClaimDate === "" || isValidLocalDateKey(progress.lastClaimDate)
+        ? progress.lastClaimDate
+        : "",
+      currentStreak: Number.isSafeInteger(progress.currentStreak) && progress.currentStreak >= 0
+        ? Math.min(progress.currentStreak, 1000000000)
+        : 0,
+      totalClaims: Number.isSafeInteger(progress.totalClaims) && progress.totalClaims >= 0
+        ? Math.min(progress.totalClaims, 1000000000)
+        : 0,
+      weeklyClaimCount: Number.isSafeInteger(progress.weeklyClaimCount) &&
+        progress.weeklyClaimCount >= 0 && progress.weeklyClaimCount <= 7
+        ? progress.weeklyClaimCount
+        : 0,
+      weeklyRewardsClaimed: Number.isSafeInteger(progress.weeklyRewardsClaimed) &&
+        progress.weeklyRewardsClaimed >= 0
+        ? Math.min(progress.weeklyRewardsClaimed, 1000000000)
+        : 0,
+      mysteryRewardsClaimed: Number.isSafeInteger(progress.mysteryRewardsClaimed) &&
+        progress.mysteryRewardsClaimed >= 0
+        ? Math.min(progress.mysteryRewardsClaimed, 1000000000)
+        : 0
+    };
+
+    if (progress.bonusCrystals && typeof progress.bonusCrystals === "object" &&
+      !Array.isArray(progress.bonusCrystals)) {
+      dailyRewardCrystalIds.forEach((id) => {
+        const quantity = progress.bonusCrystals[id];
+        normalized.bonusCrystals[id] = Number.isSafeInteger(quantity) && quantity >= 0
+          ? Math.min(quantity, 1000000)
+          : 0;
+      });
+    }
+
+    if (Array.isArray(progress.history)) {
+      normalized.history = progress.history
+        .filter((entry) =>
+          entry &&
+          (entry.kind === "daily" || entry.kind === "weekly") &&
+          isValidLocalDateKey(entry.date) &&
+          typeof entry.title === "string" &&
+          entry.title.length <= 80 &&
+          typeof entry.message === "string" &&
+          entry.message.length <= 160
+        )
+        .slice(0, 20)
+        .map((entry) => ({
+          kind: entry.kind,
+          date: entry.date,
+          title: entry.title,
+          message: entry.message
+        }));
+    }
+    return normalized;
+  }
+
   function defaultAchievementProgress(puzzleProgress) {
     return {
       unlockedIds: [],
@@ -1365,6 +1490,7 @@
       powerUpProgress: defaultPowerUpProgress(),
       puzzleProgress: defaultPuzzleProgress(),
       dailyMissionProgress: emptyDailyMissionProgress(),
+      dailyRewardProgress: defaultDailyRewardProgress(),
       achievementProgress: defaultAchievementProgress({ completedPuzzleIds: [] }),
       playerProfile: defaultPlayerProfile(),
       gameStatistics: {
@@ -1372,6 +1498,7 @@
         totalCrystalFinds: 0,
         totalPlayingMs: 0,
         highestScore: 0,
+        crystalTypeCounts: countCrystalTypes([]),
         scoreHistory: [{ date: localDateKey(), score: 0 }],
         crystalCollectionRecords: []
       },
@@ -1470,6 +1597,7 @@
     });
     const puzzleProgress = normalizePuzzleProgress(saved.puzzleProgress);
     const dailyMissionProgress = normalizeDailyMissionProgress(saved.dailyMissionProgress);
+    const dailyRewardProgress = normalizeDailyRewardProgress(saved.dailyRewardProgress);
     const playerProfile = normalizePlayerProfile(saved.playerProfile);
     const gameStatistics = normalizeGameStatistics(
       saved.gameStatistics,
@@ -1505,11 +1633,14 @@
       player: saved.player ? { x: saved.player.x, y: saved.player.y } : { ...initialPlayerPosition },
       levelProgress,
       powerUpProgress,
-      progressNeedsSave: levelChallengeNeedsSave || powerUpProgress.needsSave,
+      progressNeedsSave: levelChallengeNeedsSave || powerUpProgress.needsSave ||
+        !saved.dailyRewardProgress,
       puzzleProgress,
       dailyMissionProgress,
       dailyMissionNeedsSave: !saved.dailyMissionProgress ||
         saved.dailyMissionProgress.date !== dailyMissionProgress.date,
+      dailyRewardProgress,
+      dailyRewardNeedsSave: !saved.dailyRewardProgress,
       achievementProgress: normalizeAchievementProgress(saved.achievementProgress, puzzleProgress),
       playerProfile,
       gameStatistics,
@@ -1577,6 +1708,11 @@
         completedMissionIds: Array.from(state.dailyMissionProgress.completedMissionIds),
         completedPuzzleIds: Array.from(state.dailyMissionProgress.completedPuzzleIds)
       },
+      dailyRewardProgress: {
+        ...state.dailyRewardProgress,
+        bonusCrystals: { ...state.dailyRewardProgress.bonusCrystals },
+        history: state.dailyRewardProgress.history.map((entry) => ({ ...entry }))
+      },
       achievementProgress: {
         unlockedIds: Array.from(state.achievementProgress.unlockedIds),
         puzzlesCompleted: state.achievementProgress.puzzlesCompleted,
@@ -1608,6 +1744,7 @@
       window.localStorage.setItem(saveKey, JSON.stringify(progress));
       state.progressNeedsSave = false;
       state.profileNeedsSave = false;
+      state.dailyRewardNeedsSave = false;
     } catch (error) {
       console.error("Could not save civilization progress.", error);
     }
@@ -1635,6 +1772,211 @@
     toast.append(heading, detail);
     rewardToastContainer.prepend(toast);
     window.setTimeout(() => toast.remove(), 7000);
+  }
+
+  function getDailyRewardName(reward) {
+    if (reward.mystery) return reward.title;
+    if (reward.crystal) {
+      const crystal = crystalTypesById.get(reward.crystal);
+      const name = crystal ? crystal.name.replace(" Crystal", "") : "Mystery";
+      return `${reward.quantity} ${name} crystal${reward.quantity === 1 ? "" : "s"}`;
+    }
+    return `${reward.points} Bonus Points`;
+  }
+
+  function getDailyRewardDescription(reward) {
+    if (reward.mystery) {
+      return "Open the mystery box to reveal a random crystal bundle or bonus score.";
+    }
+    if (reward.crystal) {
+      return `${getDailyRewardName(reward)} will be added to your crystal inventory.`;
+    }
+    return `${reward.points} bonus points will be added to your score.`;
+  }
+
+  function renderDailyRewards(statusMessage = "") {
+    const today = localDateKey();
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const continuingStreak = state.dailyRewardProgress.lastClaimDate === localDateKey(yesterday);
+    const claimedToday = state.dailyRewardProgress.lastClaimDate === today;
+    const activeStreak = claimedToday || continuingStreak
+      ? state.dailyRewardProgress.currentStreak
+      : 0;
+    const currentDay = claimedToday
+      ? ((Math.max(1, activeStreak) - 1) % dailyLoginRewards.length) + 1
+      : (activeStreak % dailyLoginRewards.length) + 1;
+    const availableReward = dailyLoginRewards[currentDay - 1];
+    const weeklyClaims = claimedToday || continuingStreak
+      ? state.dailyRewardProgress.weeklyClaimCount
+      : 0;
+    const dailyHistory = state.dailyRewardProgress.history.find(
+      (entry) => entry.kind === "daily" && entry.date === today
+    );
+    const lastReward = state.dailyRewardProgress.history[0];
+    const alreadyClaimedDays = claimedToday
+      ? ((Math.max(1, activeStreak) - 1) % dailyLoginRewards.length) + 1
+      : activeStreak % dailyLoginRewards.length;
+
+    dailyRewardDayLabel.textContent = claimedToday
+      ? `DAY ${currentDay} / 7 · CLAIMED`
+      : `LOGIN DAY ${currentDay} / 7`;
+    dailyRewardTitle.textContent = claimedToday && dailyHistory
+      ? dailyHistory.title
+      : availableReward.title;
+    dailyRewardDescription.textContent = claimedToday && dailyHistory
+      ? dailyHistory.message
+      : getDailyRewardDescription(availableReward);
+    claimDailyRewardButton.disabled = claimedToday;
+    claimDailyRewardButton.textContent = claimedToday ? "Reward claimed today" : "Claim reward";
+
+    dailyRewardCalendar.replaceChildren(...dailyLoginRewards.map((reward) => {
+      const item = document.createElement("li");
+      const claimed = reward.day <= alreadyClaimedDays;
+      const available = !claimedToday && reward.day === currentDay;
+      item.className = `daily-reward-day${claimed ? " claimed" : ""}${available ? " available" : ""}`;
+      item.setAttribute(
+        "aria-label",
+        `Day ${reward.day}: ${reward.title}, ${claimed ? "claimed" : available ? "available" : "locked"}`
+      );
+      if (claimedToday && reward.day === currentDay) item.setAttribute("aria-current", "date");
+      else if (available) item.setAttribute("aria-current", "date");
+      const day = document.createElement("strong");
+      day.textContent = `DAY ${reward.day} · ${claimed ? "CLAIMED" : available ? "AVAILABLE" : "LOCKED"}`;
+      const name = document.createElement("span");
+      name.textContent = reward.title;
+      item.append(day, name);
+      return item;
+    }));
+
+    weeklyRewardCount.textContent = `${weeklyClaims} / 7 claims`;
+    weeklyRewardFill.style.width = `${(weeklyClaims / 7) * 100}%`;
+    weeklyRewardProgress.setAttribute("aria-valuenow", String(weeklyClaims));
+    weeklyRewardCopy.textContent = weeklyClaims >= 7
+      ? "Weekly bonus claimed. Return tomorrow to begin your next reward week."
+      : `Claim ${7 - weeklyClaims} more consecutive day${7 - weeklyClaims === 1 ? "" : "s"} for 1 exclusive Prismatic Crystal and 100 bonus points.`;
+
+    dailyRewardsTotal.textContent = String(
+      state.dailyRewardProgress.totalClaims + state.dailyRewardProgress.weeklyRewardsClaimed
+    );
+    dailyRewardStreak.textContent = `${activeStreak} ${activeStreak === 1 ? "day" : "days"}`;
+    dailyRewardWeeklyProgress.textContent = `${weeklyClaims} / 7`;
+    dailyRewardLast.textContent = lastReward ? lastReward.title : "None yet";
+    dailyRewardNext.textContent = claimedToday
+      ? dailyLoginRewards[(currentDay % dailyLoginRewards.length)].title
+      : availableReward.title;
+    profileLatestReward.textContent = lastReward ? lastReward.title : "No rewards yet";
+
+    const recentRewards = state.dailyRewardProgress.history.slice(0, 4);
+    latestRewardsList.replaceChildren(...(recentRewards.length
+      ? recentRewards.map((reward) => {
+        const item = document.createElement("li");
+        const title = document.createElement("strong");
+        title.textContent = reward.title;
+        const detail = document.createElement("span");
+        detail.textContent = `${reward.message} · ${new Date(`${reward.date}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+        item.append(title, detail);
+        return item;
+      })
+      : [(() => {
+        const item = document.createElement("li");
+        item.className = "latest-rewards-empty";
+        item.textContent = "Claim a daily reward to start your history.";
+        return item;
+      })()]));
+
+    dailyRewardNotification.textContent = statusMessage || (claimedToday
+      ? `Today's reward claimed: ${dailyHistory ? dailyHistory.title : "Daily login reward"}.`
+      : `Today's reward is ready: Day ${currentDay} · ${availableReward.title}.`);
+  }
+
+  function resolveMysteryReward() {
+    const reward = mysteryRewardOptions[Math.floor(Math.random() * mysteryRewardOptions.length)];
+    return { ...reward };
+  }
+
+  function grantDailyReward(reward) {
+    if (reward.crystal) {
+      state.dailyRewardProgress.bonusCrystals[reward.crystal] = Math.min(
+        state.dailyRewardProgress.bonusCrystals[reward.crystal] + reward.quantity,
+        1000000
+      );
+      const crystal = crystalTypesById.get(reward.crystal);
+      const name = crystal ? crystal.name.replace(" Crystal", "") : "Crystal";
+      return `${reward.quantity} ${name} crystal${reward.quantity === 1 ? "" : "s"} added to your inventory.`;
+    }
+    state.score = Math.min(state.score + reward.points, Number.MAX_SAFE_INTEGER);
+    return `${reward.points} bonus points added to your score.`;
+  }
+
+  function claimDailyReward() {
+    const today = localDateKey();
+    if (state.dailyRewardProgress.lastClaimDate === today) return;
+
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const continuingStreak = state.dailyRewardProgress.lastClaimDate === localDateKey(yesterday);
+    const streak = continuingStreak
+      ? Math.min(state.dailyRewardProgress.currentStreak + 1, 1000000000)
+      : 1;
+    const day = ((streak - 1) % dailyLoginRewards.length) + 1;
+    const loginReward = dailyLoginRewards[day - 1];
+    const resolvedReward = loginReward.mystery ? resolveMysteryReward() : loginReward;
+    const dailyMessage = grantDailyReward(resolvedReward);
+    const dailyTitle = loginReward.mystery
+      ? `Day 7 Mystery · ${resolvedReward.title}`
+      : `Day ${day} · ${loginReward.title}`;
+    const progress = state.dailyRewardProgress;
+    const weeklyClaimCount = continuingStreak
+      ? progress.weeklyClaimCount >= 7 ? 1 : progress.weeklyClaimCount + 1
+      : 1;
+
+    progress.lastClaimDate = today;
+    progress.currentStreak = streak;
+    progress.totalClaims = Math.min(progress.totalClaims + 1, 1000000000);
+    progress.weeklyClaimCount = weeklyClaimCount;
+    if (loginReward.mystery) {
+      progress.mysteryRewardsClaimed = Math.min(progress.mysteryRewardsClaimed + 1, 1000000000);
+    }
+    progress.history.unshift({
+      kind: "daily",
+      date: today,
+      title: dailyTitle,
+      message: dailyMessage
+    });
+
+    let notification = `${dailyTitle}: ${dailyMessage}`;
+    showRewardToast("Daily reward claimed", notification, "daily-reward");
+    if (weeklyClaimCount === 7) {
+      progress.bonusCrystals[weeklyReward.crystal] = Math.min(
+        progress.bonusCrystals[weeklyReward.crystal] + weeklyReward.quantity,
+        1000000
+      );
+      state.score = Math.min(state.score + weeklyReward.points, Number.MAX_SAFE_INTEGER);
+      progress.weeklyRewardsClaimed = Math.min(progress.weeklyRewardsClaimed + 1, 1000000000);
+      const weeklyMessage = "1 exclusive Prismatic Crystal and 100 bonus points added to your inventory and score.";
+      progress.history.unshift({
+        kind: "weekly",
+        date: today,
+        title: "7-Day Weekly Bonus",
+        message: weeklyMessage
+      });
+      notification += ` Weekly bonus: ${weeklyMessage}`;
+      showRewardToast("Weekly reward unlocked", weeklyMessage, "daily-reward");
+    }
+
+    progress.history = progress.history.slice(0, 20);
+    saveProgress();
+    renderGameState();
+    dailyRewardNotification.textContent = notification;
+    dailyRewardsPanel.classList.remove("is-rewarding", "is-mystery-opening");
+    void dailyRewardsPanel.offsetWidth;
+    dailyRewardsPanel.classList.add("is-rewarding");
+    if (loginReward.mystery) dailyRewardsPanel.classList.add("is-mystery-opening");
+    window.setTimeout(() => {
+      dailyRewardsPanel.classList.remove("is-rewarding", "is-mystery-opening");
+    }, 800);
+    playSound("reward");
   }
 
   function renderDailyMissions() {
@@ -1943,6 +2285,7 @@
         saveProgress();
         renderDailyMissions();
       }
+      renderDailyRewards();
       scheduleDailyMissionRollover();
     }, Math.max(1000, nextDay.getTime() - now.getTime() + 50));
   }
@@ -2348,16 +2691,19 @@
     renderPowerUps();
     renderChallenge();
     renderStudio();
+    renderDailyRewards();
     renderDailyMissions();
     renderAchievements();
     renderPlayerDashboard();
     if (
       dailyMissionsReset ||
       state.dailyMissionNeedsSave ||
+      state.dailyRewardNeedsSave ||
       state.profileNeedsSave ||
       state.progressNeedsSave
     ) {
       state.dailyMissionNeedsSave = false;
+      state.dailyRewardNeedsSave = false;
       state.profileNeedsSave = false;
       state.progressNeedsSave = false;
       saveProgress();
@@ -2378,6 +2724,11 @@
       const crystal = crystalDefinitionsById.get(crystalId);
       if (crystal) {
         quantities.set(crystal.typeId, (quantities.get(crystal.typeId) || 0) + 1);
+      }
+    });
+    Object.entries(state.dailyRewardProgress.bonusCrystals).forEach(([crystalType, quantity]) => {
+      if (quantity > 0) {
+        quantities.set(crystalType, (quantities.get(crystalType) || 0) + quantity);
       }
     });
 
@@ -2412,15 +2763,23 @@
         const quantity = document.createElement("span");
         quantity.textContent = `Quantity: ${quantities.get(type.id)}`;
         const value = document.createElement("span");
-        value.textContent = `Value: ${type.points} points${type.bonus ? ` + ${type.bonus} rarity bonus` : ""}`;
+        value.textContent = type.rewardOnly
+          ? "Weekly login bonus"
+          : `Value: ${type.points} points${type.bonus ? ` + ${type.bonus} rarity bonus` : ""}`;
         facts.append(quantity, value);
+        const rewardQuantity = state.dailyRewardProgress.bonusCrystals[type.id] || 0;
+        if (rewardQuantity > 0) {
+          const rewardSource = document.createElement("span");
+          rewardSource.textContent = `Login bonus: ${rewardQuantity} (inventory only)`;
+          facts.append(rewardSource);
+        }
 
         details.append(topline, description, facts);
         item.append(icon, details);
         return item;
       });
 
-    const total = state.collectedCrystalIds.size;
+    const total = Array.from(quantities.values()).reduce((sum, quantity) => sum + quantity, 0);
     inventoryCount.textContent = `${total} ${total === 1 ? "crystal" : "crystals"}`;
     inventoryEmpty.hidden = total > 0;
     inventoryList.hidden = total === 0;
@@ -4932,6 +5291,7 @@
       : `${tool === "eraser" ? "Erase" : "Draw"} with a mouse, pen, or touch.`;
   }
 
+  claimDailyRewardButton.addEventListener("click", claimDailyReward);
   playerNameInput.addEventListener("input", () => {
     state.playerProfile.username = playerNameInput.value.slice(0, 24);
     profileSaveStatus.textContent = "Saving profile…";

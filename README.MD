@@ -1,6 +1,6 @@
 # Mini Civilization
 
-Phase 16 of the G1123 Geode Pantograph browser game.
+Phase 17 of the G1123 Geode Pantograph browser game.
 
 ## Run locally
 
@@ -71,6 +71,26 @@ on returning saves. Puzzle replays count toward the ten-clear Geode Master
 badge; one-time puzzle rewards remain unchanged. Achievement and mission
 progress share the existing browser save.
 
+## Daily login rewards
+
+Claim one login reward per local calendar day:
+
+| Login day | Reward |
+| --- | --- |
+| 1 | 10 Ruby crystals |
+| 2 | 15 Sapphire crystals |
+| 3 | 20 Emerald crystals |
+| 4 | 25 Amethyst crystals |
+| 5 | 2 Diamond crystals |
+| 6 | 50 bonus points |
+| 7 | A mystery box with a random crystal bundle or bonus points |
+
+Seven consecutive claims also award an exclusive Prismatic Crystal and 100
+bonus points. Claims, streaks, mystery outcomes, weekly progress, and reward
+history are saved with the existing player data. Login crystals appear in the
+existing inventory but do not count as gameplay discoveries or achievement
+progress.
+
 ## Player profile and statistics
 
 Set a display name and choose a geode-themed avatar, then customize the
@@ -95,6 +115,6 @@ or crystal inventory.
 
 ## Project files
 
-- `index.html` contains the game interface, audio settings, power-up inventory, level and performance dashboards, level summary, missions, achievements, geode studio, and canvases.
-- `styles.css` contains the responsive layout, profile cards, power-up controls, charts, level cards, drawing tools, badges, and visual styling.
-- `game.js` handles gameplay, timers, scoring, power-ups, profile and statistics, level and puzzle progression, missions, achievements, drawing, saving, challenges, and procedural audio.
+- `index.html` contains the game interface, audio settings, power-up and crystal inventories, level and performance dashboards, level summary, login rewards, missions, achievements, geode studio, and canvases.
+- `styles.css` contains the responsive layout, profile and reward cards, power-up controls, charts, level cards, drawing tools, badges, and visual styling.
+- `game.js` handles gameplay, timers, scoring, power-ups, profile, login rewards and statistics, level and puzzle progression, missions, achievements, drawing, saving, challenges, and procedural audio.
