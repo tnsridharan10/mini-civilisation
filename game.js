@@ -20,6 +20,9 @@
   const playerPosition = document.querySelector("#player-position");
   const crystalCount = document.querySelector("#crystal-count");
   const selectedObjectName = document.querySelector("#selected-object-name");
+  const powerUpInventory = document.querySelector("#power-up-inventory");
+  const activePowerUpsStatus = document.querySelector("#active-power-ups");
+  const powerUpMessage = document.querySelector("#power-up-message");
   const inventoryCount = document.querySelector("#inventory-count");
   const inventoryEmpty = document.querySelector("#inventory-empty");
   const inventoryList = document.querySelector("#inventory-list");
@@ -236,6 +239,85 @@
       label: "DIAMOND KINGDOM"
     }
   };
+
+  const powerUpDefinitions = [
+    { id: "speed-boost", name: "Speed Boost", icon: "➤", color: "#f4ce69", durationSeconds: 12, description: "Move 60% faster for 12 seconds." },
+    { id: "crystal-magnet", name: "Crystal Magnet", icon: "⌕", color: "#8ce8e0", durationSeconds: 14, description: "Automatically collect nearby crystals for 14 seconds." },
+    { id: "shield", name: "Shield Power", icon: "⬡", color: "#8eb9ff", durationSeconds: 12, description: "Pass through moving hazards without collision penalties for 12 seconds." },
+    { id: "time-bonus", name: "Time Bonus", icon: "◷", color: "#d3a0ff", durationSeconds: 0, timeBonusSeconds: 30, description: "Add 30 seconds to active game timers." },
+    { id: "double-score", name: "Double Score", icon: "×2", color: "#ff9fbc", durationSeconds: 12, description: "Double gameplay points earned for 12 seconds." }
+  ];
+  const powerUpDefinitionsById = new Map(
+    powerUpDefinitions.map((powerUp) => [powerUp.id, powerUp])
+  );
+  const powerUpPickups = [
+    { id: "power-up-level-1", level: 1, type: "speed-boost", x: 120, y: 120 },
+    { id: "power-up-level-2", level: 2, type: "crystal-magnet", x: 880, y: 560 },
+    { id: "power-up-level-3", level: 3, type: "shield", x: 120, y: 560 },
+    { id: "power-up-level-4", level: 4, type: "time-bonus", x: 880, y: 120 },
+    { id: "power-up-level-5", level: 5, type: "double-score", x: 80, y: 350 },
+    { id: "power-up-level-6", level: 6, type: "speed-boost", x: 920, y: 350 },
+    { id: "power-up-level-7", level: 7, type: "crystal-magnet", x: 260, y: 110 },
+    { id: "power-up-level-8", level: 8, type: "shield", x: 740, y: 570 },
+    { id: "power-up-level-9", level: 9, type: "time-bonus", x: 100, y: 490 },
+    { id: "power-up-level-10", level: 10, type: "double-score", x: 900, y: 200 },
+    { id: "power-up-level-11", level: 11, type: "speed-boost", x: 150, y: 550 },
+    { id: "power-up-level-12", level: 12, type: "crystal-magnet", x: 850, y: 130 },
+    { id: "power-up-level-13", level: 13, type: "shield", x: 160, y: 150 },
+    { id: "power-up-level-14", level: 14, type: "time-bonus", x: 840, y: 550 },
+    { id: "power-up-level-15", level: 15, type: "double-score", x: 500, y: 120 }
+  ].map((pickup) => ({ ...pickup, size: 22 }));
+  const powerUpPickupIds = new Set(powerUpPickups.map((pickup) => pickup.id));
+
+  function defaultPowerUpProgress() {
+    return {
+      inventory: Object.fromEntries(powerUpDefinitions.map((powerUp) => [powerUp.id, 0])),
+      collectedPickupIds: [],
+      active: {}
+    };
+  }
+
+  function normalizePowerUpProgress(progress) {
+    const defaults = defaultPowerUpProgress();
+    const savedInventory = progress && progress.inventory && typeof progress.inventory === "object"
+      ? progress.inventory
+      : {};
+    const pickupCounts = powerUpPickups.reduce((counts, pickup) => {
+      counts[pickup.type] = (counts[pickup.type] || 0) + 1;
+      return counts;
+    }, {});
+    let needsSave = !progress || typeof progress !== "object";
+    const inventory = {};
+    powerUpDefinitions.forEach((powerUp) => {
+      const count = savedInventory[powerUp.id];
+      const normalizedCount = Number.isSafeInteger(count) && count >= 0
+        ? Math.min(count, pickupCounts[powerUp.id] || 0)
+        : 0;
+      inventory[powerUp.id] = normalizedCount;
+      if (normalizedCount !== count) needsSave = true;
+    });
+
+    const collectedPickupIds = Array.isArray(progress && progress.collectedPickupIds)
+      ? Array.from(new Set(progress.collectedPickupIds.filter((id) => powerUpPickupIds.has(id))))
+      : [];
+    if (!Array.isArray(progress && progress.collectedPickupIds)) needsSave = true;
+
+    const savedActive = progress && progress.active && typeof progress.active === "object"
+      ? progress.active
+      : {};
+    const active = {};
+    powerUpDefinitions.forEach((powerUp) => {
+      const expiresAt = savedActive[powerUp.id];
+      if (powerUp.durationSeconds > 0 && Number.isSafeInteger(expiresAt) && expiresAt > Date.now()) {
+        active[powerUp.id] = expiresAt;
+      } else if (expiresAt !== undefined) {
+        needsSave = true;
+      }
+    });
+    if (!progress || !progress.active || typeof progress.active !== "object") needsSave = true;
+
+    return { ...defaults, inventory, collectedPickupIds, active, needsSave };
+  }
 
   function defaultLevelChallengeState(levelNumber, status = "ready") {
     const level = levels[levelNumber - 1];
@@ -554,6 +636,12 @@
         { ...run, collectedCrystalIds: new Set(run.collectedCrystalIds) }
       ]))
     },
+    powerUps: {
+      inventory: { ...savedProgress.powerUpProgress.inventory },
+      collectedPickupIds: new Set(savedProgress.powerUpProgress.collectedPickupIds),
+      activeUntil: new Map(Object.entries(savedProgress.powerUpProgress.active)),
+      lastRenderedSeconds: new Map()
+    },
     puzzleProgress: {
       completedPuzzleIds: new Set(savedProgress.puzzleProgress.completedPuzzleIds),
       bestAccuracy: { ...savedProgress.puzzleProgress.bestAccuracy }
@@ -613,6 +701,7 @@
     lastTime: 0,
     lastUpdateTime: 0,
     lastObstacleNoticeAt: 0,
+    lastObstaclePenaltyAt: -Infinity,
     resizeObserver: null,
     resizeTimeout: 0
   };
@@ -1087,6 +1176,7 @@
       collectedCrystalIds: [],
       player: { ...initialPlayerPosition },
       levelProgress: createLegacyLevelProgress(1, 0, []),
+      powerUpProgress: defaultPowerUpProgress(),
       puzzleProgress: defaultPuzzleProgress(),
       dailyMissionProgress: emptyDailyMissionProgress(),
       achievementProgress: defaultAchievementProgress({ completedPuzzleIds: [] }),
@@ -1178,6 +1268,7 @@
       knownCrystalIds,
       collectedCrystalIds
     );
+    const powerUpProgress = normalizePowerUpProgress(saved.powerUpProgress);
     const savedRuns = saved.levelProgress && saved.levelProgress.runs;
     const levelChallengeNeedsSave = !savedRuns || Array.from(levelProgress.runs).some(([number, run]) => {
       const savedRun = savedRuns[number];
@@ -1221,7 +1312,8 @@
       collectedCrystalIds,
       player: saved.player ? { x: saved.player.x, y: saved.player.y } : { ...initialPlayerPosition },
       levelProgress,
-      progressNeedsSave: levelChallengeNeedsSave,
+      powerUpProgress,
+      progressNeedsSave: levelChallengeNeedsSave || powerUpProgress.needsSave,
       puzzleProgress,
       dailyMissionProgress,
       dailyMissionNeedsSave: !saved.dailyMissionProgress ||
@@ -1269,6 +1361,11 @@
             advancedChallenge: { ...run.advancedChallenge }
           }
         ]))
+      },
+      powerUpProgress: {
+        inventory: { ...state.powerUps.inventory },
+        collectedPickupIds: Array.from(state.powerUps.collectedPickupIds),
+        active: Object.fromEntries(state.powerUps.activeUntil)
       },
       puzzleProgress: {
         completedPuzzleIds: Array.from(state.puzzleProgress.completedPuzzleIds),
@@ -1697,10 +1794,118 @@
   }
 
   function awardGameplayPoints(amount) {
-    if (!Number.isSafeInteger(amount) || amount <= 0) return;
-    state.score += amount;
-    advanceDailyMission("points", amount);
+    if (!Number.isSafeInteger(amount) || amount <= 0) return 0;
+    const awardedAmount = hasActivePowerUp("double-score") ? amount * 2 : amount;
+    state.score += awardedAmount;
+    advanceDailyMission("points", awardedAmount);
     unlockEligibleAchievements();
+    return awardedAmount;
+  }
+
+  function hasActivePowerUp(id, now = Date.now()) {
+    return (state.powerUps.activeUntil.get(id) || 0) > now;
+  }
+
+  function hasActiveGameTimer() {
+    return state.levelRun.advancedChallenge.status === "active" ||
+      state.challenge.status === "active";
+  }
+
+  function renderPowerUps(now = Date.now()) {
+    const active = [];
+    powerUpInventory.querySelectorAll("[data-power-up]").forEach((button) => {
+      const id = button.dataset.powerUp;
+      const definition = powerUpDefinitionsById.get(id);
+      if (!definition) return;
+
+      const count = state.powerUps.inventory[id];
+      const expiresAt = state.powerUps.activeUntil.get(id) || 0;
+      const secondsRemaining = Math.max(0, Math.ceil((expiresAt - now) / 1000));
+      const countLabel = button.querySelector("[data-power-up-count]");
+      const actionLabel = button.querySelector(".power-up-action");
+      if (secondsRemaining > 0) {
+        state.powerUps.lastRenderedSeconds.set(id, secondsRemaining);
+      } else {
+        state.powerUps.lastRenderedSeconds.delete(id);
+      }
+      countLabel.textContent = String(count);
+      actionLabel.textContent = secondsRemaining ? `Active ${secondsRemaining}s` : "Activate";
+      button.disabled = count === 0 || !state.started ||
+        (id === "time-bonus" && !hasActiveGameTimer());
+      button.title = `${definition.description} ${count} available.`;
+      button.style.setProperty("--power-up-color", definition.color);
+      button.classList.toggle("is-active", secondsRemaining > 0);
+      if (secondsRemaining > 0) {
+        active.push(`${definition.name} · ${secondsRemaining}s`);
+      }
+    });
+
+    activePowerUpsStatus.textContent = active.length
+      ? `Active: ${active.join(" · ")}`
+      : "No abilities active";
+  }
+
+  function updateActivePowerUps() {
+    const now = Date.now();
+    let shouldRender = false;
+    const expired = [];
+    state.powerUps.activeUntil.forEach((expiresAt, id) => {
+      const secondsRemaining = Math.ceil((expiresAt - now) / 1000);
+      if (secondsRemaining <= 0) {
+        state.powerUps.activeUntil.delete(id);
+        state.powerUps.lastRenderedSeconds.delete(id);
+        const definition = powerUpDefinitionsById.get(id);
+        if (definition) expired.push(definition.name);
+        shouldRender = true;
+      } else if (state.powerUps.lastRenderedSeconds.get(id) !== secondsRemaining) {
+        shouldRender = true;
+      }
+    });
+
+    if (shouldRender) {
+      renderPowerUps(now);
+      if (expired.length) {
+        powerUpMessage.textContent = `${expired.join(", ")} expired.`;
+        saveProgress();
+      }
+    }
+  }
+
+  function activatePowerUp(id) {
+    const definition = powerUpDefinitionsById.get(id);
+    if (!definition || !state.started || state.powerUps.inventory[id] <= 0) return;
+
+    const now = Date.now();
+    if (id === "time-bonus" && !hasActiveGameTimer()) return;
+
+    state.powerUps.inventory[id] -= 1;
+    if (id === "time-bonus") {
+      const extraTime = definition.timeBonusSeconds * 1000;
+      const activeTimers = [];
+      if (state.levelRun.advancedChallenge.status === "active") {
+        activeTimers.push(state.levelRun.advancedChallenge);
+      }
+      if (state.challenge.status === "active") {
+        activeTimers.push(state.challenge);
+      }
+      activeTimers.forEach((timer) => {
+        timer.deadline += extraTime;
+        timer.remainingSeconds = Math.ceil((timer.deadline - now) / 1000);
+      });
+      renderLevelChallenge();
+      renderChallenge();
+      powerUpMessage.textContent = `Time Bonus activated: +${definition.timeBonusSeconds} seconds to active timers.`;
+    } else {
+      const currentExpiry = state.powerUps.activeUntil.get(id) || now;
+      const expiresAt = Math.max(now, currentExpiry) + definition.durationSeconds * 1000;
+      state.powerUps.activeUntil.set(id, expiresAt);
+      state.powerUps.lastRenderedSeconds.set(id, 0);
+      powerUpMessage.textContent = `${definition.name} activated for ${definition.durationSeconds} seconds.`;
+    }
+
+    playSound("reward");
+    renderPowerUps(now);
+    saveProgress();
   }
 
   function recordPuzzleCompletion(puzzleId) {
@@ -1883,6 +2088,7 @@
     renderLevelResult();
     renderPlayerStatus();
     renderInventory();
+    renderPowerUps();
     renderChallenge();
     renderStudio();
     renderDailyMissions();
@@ -2449,15 +2655,14 @@
     );
     state.challenge.deadline = 0;
     state.challenge.completedChallengeIds.add(challenge.number);
-    state.challenge.lastResultScore = challenge.bonus;
-    awardGameplayPoints(challenge.bonus);
+    state.challenge.lastResultScore = awardGameplayPoints(challenge.bonus);
     state.challenge.status = challenge.number === challenges.length ? "complete" : "success";
     if (state.challenge.status === "complete") stopMusic();
     saveProgress();
     renderGameState();
     renderChallenge();
-    settlementStatus.textContent = `Challenge ${challenge.number} complete! +${challenge.bonus} bonus points`;
-    worldStatus.textContent = `Challenge complete — +${challenge.bonus} bonus points`;
+    settlementStatus.textContent = `Challenge ${challenge.number} complete! +${state.challenge.lastResultScore} bonus points`;
+    worldStatus.textContent = `Challenge complete — +${state.challenge.lastResultScore} bonus points`;
   }
 
   function expireChallenge() {
@@ -2816,6 +3021,18 @@
     context.save();
     context.translate(state.player.x, state.player.y + bob);
 
+    if (hasActivePowerUp("shield")) {
+      const pulse = 0.72 + Math.sin(time / 150) * 0.12;
+      context.strokeStyle = `rgba(142, 185, 255, ${pulse})`;
+      context.lineWidth = 3;
+      context.shadowColor = "#8eb9ff";
+      context.shadowBlur = 15;
+      context.beginPath();
+      context.arc(0, -3, 31, 0, Math.PI * 2);
+      context.stroke();
+      context.shadowBlur = 0;
+    }
+
     context.fillStyle = "rgba(27, 35, 44, 0.28)";
     context.beginPath();
     context.ellipse(0, 8, 15, 7, 0, 0, Math.PI * 2);
@@ -2844,6 +3061,46 @@
     context.beginPath();
     context.arc(facingX * 5, -13 + facingY * 4, 1.4, 0, Math.PI * 2);
     context.fill();
+    context.restore();
+  }
+
+  function drawPowerUpPickup(pickup, time) {
+    if (
+      pickup.level !== state.currentLevel ||
+      state.powerUps.collectedPickupIds.has(pickup.id)
+    ) return;
+    const definition = powerUpDefinitionsById.get(pickup.type);
+    if (!definition) return;
+
+    const position = getCrystalPosition(pickup);
+    const pulse = 0.75 + Math.sin(time / 260 + pickup.level) * 0.2;
+    context.save();
+    context.translate(position.x, position.y);
+    context.globalAlpha = pulse;
+    context.shadowColor = definition.color;
+    context.shadowBlur = 24;
+    context.fillStyle = `${definition.color}55`;
+    context.beginPath();
+    context.arc(0, 0, pickup.size * 1.3, 0, Math.PI * 2);
+    context.fill();
+    context.globalAlpha = 1;
+    context.shadowBlur = 0;
+    context.strokeStyle = definition.color;
+    context.lineWidth = 2;
+    context.beginPath();
+    context.arc(0, 0, pickup.size * 0.78, 0, Math.PI * 2);
+    context.stroke();
+    context.fillStyle = "#13231f";
+    context.beginPath();
+    context.arc(0, 0, pickup.size * 0.65, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = definition.color;
+    context.font = "700 15px 'DM Sans', sans-serif";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(definition.icon, 0, 1);
+    context.textAlign = "start";
+    context.textBaseline = "alphabetic";
     context.restore();
   }
 
@@ -3114,6 +3371,7 @@
     drawEnvironmentBackground(level, time);
     drawLevelObstacles(time);
     crystalDefinitions.forEach((crystal) => drawCrystal(crystal, time));
+    powerUpPickups.forEach((pickup) => drawPowerUpPickup(pickup, time));
     drawCollectionEffects(time);
     drawPlayer(time);
 
@@ -3215,6 +3473,7 @@
     trees.slice(8).forEach(([x, y, scale]) => drawTree(x, y, scale, time));
     drawLevelObstacles(time);
     crystalDefinitions.forEach((crystal) => drawCrystal(crystal, time));
+    powerUpPickups.forEach((pickup) => drawPowerUpPickup(pickup, time));
     drawCollectionEffects(time);
     drawPlayer(time);
 
@@ -3234,7 +3493,57 @@
     ctx.fillRect(0, 0, world.width, world.height);
   }
 
+  function collectNearbyCrystals() {
+    if (
+      !state.started ||
+      state.levelRun.status !== "active" ||
+      !hasActivePowerUp("crystal-magnet")
+    ) return;
+
+    for (const crystal of crystalDefinitions) {
+      if (
+        state.levelRun.collectedCrystalIds.has(crystal.id) ||
+        crystal.requiredLevel > state.currentLevel
+      ) continue;
+      const position = getCrystalPosition(crystal);
+      if (
+        !isHiddenCrystalRevealed(crystal, position) ||
+        Math.hypot(state.player.x - position.x, state.player.y - position.y) > 165
+      ) continue;
+      collectCrystal(crystal, true);
+      if (!state.started) return;
+    }
+  }
+
+  function recordObstaclePenalty() {
+    const now = performance.now();
+    if (now - state.lastObstaclePenaltyAt < 1500) return;
+    state.lastObstaclePenaltyAt = now;
+    const penalty = Math.min(5, state.score);
+    state.score -= penalty;
+    settlementStatus.textContent = penalty
+      ? `Moving hazard hit — ${penalty} points lost. Shield Power prevents the penalty.`
+      : "Moving hazard hit. Shield Power lets you pass safely.";
+    worldStatus.textContent = penalty
+      ? `Moving hazard hit — ${penalty} points lost. Activate Shield Power to pass safely.`
+      : "Moving hazard blocked the way. Activate Shield Power to pass safely.";
+    if (penalty) {
+      scoreValue.textContent = String(state.score);
+      challengeTotalScore.textContent = String(state.score);
+      renderPlayerDashboard();
+      saveProgress();
+    }
+  }
+
   function updatePlayer(deltaSeconds) {
+    if (!state.started) {
+      state.player.isMoving = false;
+      renderPlayerStatus();
+      return;
+    }
+
+    collectNearbyPowerUp();
+    collectNearbyCrystals();
     if (!state.started) {
       state.player.isMoving = false;
       renderPlayerStatus();
@@ -3259,16 +3568,22 @@
     const directionY = vertical / directionLength;
     state.player.facingX = directionX;
     state.player.facingY = directionY;
+    const movementSpeed = hasActivePowerUp("speed-boost") ? playerSpeed * 1.6 : playerSpeed;
 
     const desiredX = Math.max(
       playerRadius,
-      Math.min(world.width - playerRadius, state.player.x + directionX * playerSpeed * deltaSeconds)
+      Math.min(world.width - playerRadius, state.player.x + directionX * movementSpeed * deltaSeconds)
     );
     const desiredY = Math.max(
       playerRadius,
-      Math.min(world.height - playerRadius, state.player.y + directionY * playerSpeed * deltaSeconds)
+      Math.min(world.height - playerRadius, state.player.y + directionY * movementSpeed * deltaSeconds)
     );
-    const obstacles = obstaclesForLevel(state.currentLevel);
+    const allObstacles = obstaclesForLevel(state.currentLevel);
+    const fixedObstacles = allObstacles.filter((obstacle) => obstacle.kind !== "mover");
+    const shieldActive = hasActivePowerUp("shield");
+    const obstacles = shieldActive
+      ? fixedObstacles
+      : allObstacles;
     const canMoveHorizontally = canMoveTo(
       desiredX,
       state.player.y,
@@ -3285,7 +3600,15 @@
       obstacles
     );
     const nextY = canMoveVertically ? desiredY : state.player.y;
-    if ((!canMoveHorizontally || !canMoveVertically) && performance.now() - state.lastObstacleNoticeAt > 1800) {
+    const moverContact = !shieldActive && (
+      (!canMoveHorizontally &&
+        canMoveTo(desiredX, state.player.y, state.player.x, state.player.y, fixedObstacles)) ||
+      (!canMoveVertically &&
+        canMoveTo(nextX, desiredY, state.player.x, state.player.y, fixedObstacles))
+    );
+    if (moverContact) {
+      recordObstaclePenalty();
+    } else if ((!canMoveHorizontally || !canMoveVertically) && performance.now() - state.lastObstacleNoticeAt > 1800) {
       state.lastObstacleNoticeAt = performance.now();
       worldStatus.textContent = "A crystal obstacle blocks the way — steer around it.";
     }
@@ -3301,6 +3624,8 @@
         playSound("step");
       }
     }
+    collectNearbyPowerUp();
+    collectNearbyCrystals();
     renderPlayerStatus();
   }
 
@@ -3332,6 +3657,7 @@
 
   function animate(timestamp) {
     syncCanvasSize();
+    updateActivePowerUps();
     const deltaSeconds = state.lastUpdateTime
       ? Math.min((timestamp - state.lastUpdateTime) / 1000, 0.05)
       : 0;
@@ -3414,7 +3740,7 @@
     if (state.levelRun.status !== "active" || state.levelRun.collectedCrystalIds.size < level.target) return;
 
     const levelChallenge = state.levelRun.advancedChallenge;
-    let challengeBonusAwarded = false;
+    let challengeBonusPoints = 0;
     if (levelChallenge.status === "active") {
       levelChallenge.remainingSeconds = Math.max(
         0,
@@ -3424,8 +3750,7 @@
         levelChallenge.status = "completed";
         levelChallenge.bonusClaimed = true;
         levelChallenge.deadline = 0;
-        awardGameplayPoints(level.advancedChallenge.reward);
-        challengeBonusAwarded = true;
+        challengeBonusPoints = awardGameplayPoints(level.advancedChallenge.reward);
         playSound("reward");
       } else {
         levelChallenge.status = "expired";
@@ -3452,8 +3777,8 @@
 
     playSound("level");
     levelNotification.hidden = false;
-    const bonusMessage = challengeBonusAwarded
-      ? ` Timed challenge cleared: +${level.advancedChallenge.reward} bonus points.`
+    const bonusMessage = challengeBonusPoints
+      ? ` Timed challenge cleared: +${challengeBonusPoints} bonus points.`
       : "";
     levelNotification.textContent = unlockedNext
       ? `Level ${level.number + 1} unlocked! ${levels[level.number].title} is ready.${bonusMessage}`
@@ -3519,6 +3844,27 @@
     return closestCrystal;
   }
 
+  function powerUpAtEvent(event) {
+    const bounds = canvas.getBoundingClientRect();
+    const x = ((event.clientX - bounds.left) / bounds.width) * world.width;
+    const y = ((event.clientY - bounds.top) / bounds.height) * world.height;
+    let closestPickup = null;
+    let closestDistance = Infinity;
+    powerUpPickups.forEach((pickup) => {
+      if (
+        pickup.level !== state.currentLevel ||
+        state.powerUps.collectedPickupIds.has(pickup.id)
+      ) return;
+      const position = getCrystalPosition(pickup);
+      const distance = Math.hypot(position.x - x, position.y - y);
+      if (distance <= pickup.size + 10 && distance < closestDistance) {
+        closestPickup = pickup;
+        closestDistance = distance;
+      }
+    });
+    return closestPickup;
+  }
+
   function updateCrystalSelection(event) {
     const crystal = crystalAtEvent(event);
     const selectedId = crystal ? crystal.id : null;
@@ -3531,18 +3877,59 @@
     return crystal;
   }
 
-  function handleCanvasClick(event) {
-    if (!state.started || state.levelRun.status !== "active") {
-      worldStatus.textContent = "Select an unlocked level and start it before collecting crystals";
-      return;
+  function collectPowerUpPickup(pickup) {
+    if (
+      !state.started ||
+      pickup.level !== state.currentLevel ||
+      state.powerUps.collectedPickupIds.has(pickup.id)
+    ) return false;
+
+    const definition = powerUpDefinitionsById.get(pickup.type);
+    if (!definition) throw new Error(`Missing power-up metadata: ${pickup.type}`);
+    const position = getCrystalPosition(pickup);
+    if (Math.hypot(state.player.x - position.x, state.player.y - position.y) >
+      playerRadius + pickup.size + 12) {
+      worldStatus.textContent = `${definition.name} is too far away. Move closer to collect it.`;
+      return false;
     }
 
-    const crystal = crystalAtEvent(event);
-    if (!crystal) {
-      worldStatus.textContent = "Click a glowing crystal to collect it";
-      return;
-    }
+    state.powerUps.collectedPickupIds.add(pickup.id);
+    state.powerUps.inventory[pickup.type] += 1;
+    state.collectionEffects.push({
+      x: position.x,
+      y: position.y,
+      color: definition.color,
+      startedAt: performance.now()
+    });
+    const reward = awardGameplayPoints(20);
+    playSound("reward");
+    const message = `${definition.name} collected! +${reward} points. Activate it from your Power-ups inventory.`;
+    settlementStatus.textContent = message;
+    worldStatus.textContent = message;
+    powerUpMessage.textContent = `${definition.name} unlocked and added to your inventory.`;
+    showRewardToast("Power-up collected!", `${definition.name} · +${reward} points`, "power-up");
+    saveProgress();
+    renderGameState();
+    drawWorld(state.lastTime);
+    return true;
+  }
 
+  function collectNearbyPowerUp() {
+    if (!state.started) return;
+    const pickup = powerUpPickups.find((item) => {
+      if (
+        item.level !== state.currentLevel ||
+        state.powerUps.collectedPickupIds.has(item.id)
+      ) return false;
+      const position = getCrystalPosition(item);
+      return Math.hypot(state.player.x - position.x, state.player.y - position.y) <=
+        playerRadius + item.size + 12;
+    });
+    if (pickup) collectPowerUpPickup(pickup);
+  }
+
+  function collectCrystal(crystal, useMagnetRange = false) {
+    if (!state.started || state.levelRun.status !== "active") return false;
     const type = crystalTypesById.get(crystal.typeId);
     if (!type) throw new Error(`Missing crystal metadata: ${crystal.typeId}`);
 
@@ -3550,8 +3937,7 @@
     state.selectedObjectName = crystal.name;
     if (state.levelRun.collectedCrystalIds.has(crystal.id)) {
       renderPlayerStatus();
-      worldStatus.textContent = `${crystal.name} was already collected in this level`;
-      return;
+      return false;
     }
 
     const position = getCrystalPosition(crystal);
@@ -3559,9 +3945,14 @@
       state.player.x - position.x,
       state.player.y - position.y
     );
-    if (pickupDistance > playerRadius + crystal.size + 12) {
-      worldStatus.textContent = `${crystal.name} is too far away. Move closer, then click it to collect.`;
-      return;
+    const allowedDistance = useMagnetRange
+      ? 165
+      : playerRadius + crystal.size + 12;
+    if (pickupDistance > allowedDistance) {
+      if (!useMagnetRange) {
+        worldStatus.textContent = `${crystal.name} is too far away. Move closer, then click it to collect.`;
+      }
+      return false;
     }
 
     state.levelRun.collectedCrystalIds.add(crystal.id);
@@ -3574,7 +3965,7 @@
     if (state.gameStatistics.crystalCollectionRecords.length > 20) {
       state.gameStatistics.crystalCollectionRecords.shift();
     }
-    awardGameplayPoints(crystal.reward);
+    const awardedPoints = awardGameplayPoints(crystal.reward);
     advanceDailyMission("crystals", 1);
     unlockEligibleAchievements();
     playSound("crystal", type);
@@ -3591,12 +3982,33 @@
       crystal.bonus ? `${type.rarity} bonus: +${crystal.bonus}` : "",
       crystal.specialBonus ? `special geode bonus: +${crystal.specialBonus}` : ""
     ].filter(Boolean).join("; ");
-    const message = `${crystal.name} collected! +${crystal.reward} points${bonusMessage ? ` (${bonusMessage})` : ""}`;
+    const message = `${crystal.name} collected! +${awardedPoints} points${bonusMessage ? ` (${bonusMessage})` : ""}`;
     settlementStatus.textContent = message;
     worldStatus.textContent = message;
     checkChallengeProgress();
     completeLevel();
     drawWorld(state.lastTime);
+    return true;
+  }
+
+  function handleCanvasClick(event) {
+    if (!state.started || state.levelRun.status !== "active") {
+      worldStatus.textContent = "Select an unlocked level and start it before collecting crystals";
+      return;
+    }
+
+    const pickup = powerUpAtEvent(event);
+    if (pickup) {
+      collectPowerUpPickup(pickup);
+      return;
+    }
+
+    const crystal = crystalAtEvent(event);
+    if (!crystal) {
+      worldStatus.textContent = "Click a glowing crystal to collect it";
+      return;
+    }
+    collectCrystal(crystal);
   }
 
   function storeStudioDraft() {
@@ -3832,10 +4244,10 @@
     if (!completed) {
       const bonus = accuracy >= 90 ? puzzle.accuracyBonus : 0;
       const reward = puzzle.points + bonus;
-      awardGameplayPoints(reward);
+      const awardedPoints = awardGameplayPoints(reward);
       state.puzzleProgress.completedPuzzleIds.add(puzzle.id);
-      state.studio.message = `Puzzle complete! ${accuracy}% accuracy — +${puzzle.points} points${bonus ? ` and +${bonus} accuracy bonus` : ""}.`;
-      settlementStatus.textContent = `${puzzle.title} complete — +${reward} points`;
+      state.studio.message = `Puzzle complete! ${accuracy}% accuracy — +${awardedPoints} points${bonus ? ` including the +${bonus} accuracy bonus` : ""}.`;
+      settlementStatus.textContent = `${puzzle.title} complete — +${awardedPoints} points`;
       playSound("reward");
     } else {
       state.studio.message = `Puzzle already completed. Best accuracy: ${state.puzzleProgress.bestAccuracy[puzzle.id]}%; no duplicate reward.`;
@@ -3961,6 +4373,14 @@
   replayLevelButton.addEventListener("click", restartLevel);
   retryChallengeButton.addEventListener("click", retryChallenge);
   continueChallengeButton.addEventListener("click", continueChallenge);
+  powerUpInventory.addEventListener("click", (event) => {
+    const button = event.target instanceof Element
+      ? event.target.closest("[data-power-up]")
+      : null;
+    if (button && powerUpInventory.contains(button)) {
+      activatePowerUp(button.dataset.powerUp);
+    }
+  });
   musicToggle.addEventListener("click", () => {
     audioSettings.musicEnabled = !audioSettings.musicEnabled;
     saveAudioPreferences();
@@ -4004,7 +4424,9 @@
   window.setInterval(() => flushPlayingTime(false), 30000);
   canvas.addEventListener("click", handleCanvasClick);
   canvas.addEventListener("pointermove", (event) => {
-    canvas.style.cursor = updateCrystalSelection(event) ? "pointer" : "crosshair";
+    canvas.style.cursor = updateCrystalSelection(event) || powerUpAtEvent(event)
+      ? "pointer"
+      : "crosshair";
   });
   window.addEventListener("resize", scheduleCanvasResize, { passive: true });
   if (window.visualViewport) {

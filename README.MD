@@ -1,6 +1,6 @@
 # Mini Civilization
 
-Phase 12 of the G1123 Geode Pantograph browser game.
+Phase 13 of the G1123 Geode Pantograph browser game.
 
 ## Run locally
 
@@ -31,6 +31,16 @@ completed levels, and high scores are saved in browser storage.
 Replaying a level starts a fresh level run without clearing the overall score
 or inventory. The timed crystal challenges and sound settings from earlier
 phases remain available.
+
+## Power-ups
+
+Each level has a one-time glowing power-up pickup. Collect it by walking close,
+then activate it from the Power-ups panel. Speed Boost increases movement
+speed, Crystal Magnet gathers nearby visible crystals, Shield Power lets the
+explorer pass moving hazards without their five-point collision penalty, and
+Double Score doubles gameplay points for a limited time. Time Bonus adds 30
+seconds to active timers. Inventory, collected pickups, and active effect
+deadlines are saved with the existing game progress.
 
 ## Daily missions and achievements
 
@@ -64,6 +74,6 @@ or crystal inventory.
 
 ## Project files
 
-- `index.html` contains the game interface, player dashboard, level selection, missions, achievements, geode studio, and canvases.
-- `styles.css` contains the responsive layout, profile cards, charts, level cards, drawing tools, badges, and visual styling.
-- `game.js` handles gameplay, profile and statistics, level and puzzle progression, missions, achievements, drawing, saving, challenges, and audio.
+- `index.html` contains the game interface, power-up inventory, player dashboard, level selection, missions, achievements, geode studio, and canvases.
+- `styles.css` contains the responsive layout, profile cards, power-up controls, charts, level cards, drawing tools, badges, and visual styling.
+- `game.js` handles gameplay, power-ups, profile and statistics, level and puzzle progression, missions, achievements, drawing, saving, challenges, and audio.

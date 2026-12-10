@@ -74,6 +74,43 @@
             <div class="player-detail-row"><span>Selected object</span><strong id="selected-object-name">No crystal selected</strong></div>
           </div>
 
+          <section class="panel power-ups-panel" aria-labelledby="power-ups-heading">
+            <div class="panel-heading">
+              <h2 id="power-ups-heading">Power-ups</h2>
+              <span class="subtle-icon" aria-hidden="true">✦</span>
+            </div>
+            <p class="power-up-help">Collect glowing orbs while exploring, then activate them here.</p>
+            <div class="power-up-list" id="power-up-inventory">
+              <button class="power-up-button" type="button" data-power-up="speed-boost" disabled>
+                <span class="power-up-icon" aria-hidden="true">➤</span>
+                <span class="power-up-details"><strong>Speed Boost</strong><small><span data-power-up-count>0</span> available</small></span>
+                <span class="power-up-action">Activate</span>
+              </button>
+              <button class="power-up-button" type="button" data-power-up="crystal-magnet" disabled>
+                <span class="power-up-icon" aria-hidden="true">⌕</span>
+                <span class="power-up-details"><strong>Crystal Magnet</strong><small><span data-power-up-count>0</span> available</small></span>
+                <span class="power-up-action">Activate</span>
+              </button>
+              <button class="power-up-button" type="button" data-power-up="shield" disabled>
+                <span class="power-up-icon" aria-hidden="true">⬡</span>
+                <span class="power-up-details"><strong>Shield Power</strong><small><span data-power-up-count>0</span> available</small></span>
+                <span class="power-up-action">Activate</span>
+              </button>
+              <button class="power-up-button" type="button" data-power-up="time-bonus" disabled>
+                <span class="power-up-icon" aria-hidden="true">◷</span>
+                <span class="power-up-details"><strong>Time Bonus</strong><small><span data-power-up-count>0</span> available</small></span>
+                <span class="power-up-action">Activate</span>
+              </button>
+              <button class="power-up-button" type="button" data-power-up="double-score" disabled>
+                <span class="power-up-icon" aria-hidden="true">×2</span>
+                <span class="power-up-details"><strong>Double Score</strong><small><span data-power-up-count>0</span> available</small></span>
+                <span class="power-up-action">Activate</span>
+              </button>
+            </div>
+            <p class="active-power-ups" id="active-power-ups" aria-live="polite">No abilities active</p>
+            <p class="power-up-message" id="power-up-message" aria-live="polite">Find a glowing orb to unlock an ability.</p>
+          </section>
+
           <div class="panel resources-panel">
             <div class="panel-heading">
               <h2>Resources</h2>
@@ -213,7 +250,7 @@
               <span class="level-count" id="level-count">01 <span>/</span> 15</span>
             </div>
             <p class="level-notification" id="level-notification" aria-live="polite" hidden></p>
-            <ol class="level-list" id="level-list" aria-label="Ten game levels"></ol>
+            <ol class="level-list" id="level-list" aria-label="Fifteen game levels"></ol>
             <div class="level-result" id="level-result" aria-live="polite" hidden>
               <p class="level-victory-title" id="level-result-message"></p>
               <p>Final score: <strong id="level-final-score">0</strong></p>
