@@ -38,6 +38,13 @@
   const retryChallengeButton = document.querySelector("#retry-challenge-button");
   const continueChallengeButton = document.querySelector("#continue-challenge-button");
   const challengePanel = document.querySelector(".challenge-panel");
+  const musicToggle = document.querySelector("#music-toggle");
+  const effectsToggle = document.querySelector("#effects-toggle");
+  const musicToggleState = document.querySelector("#music-toggle-state");
+  const effectsToggleState = document.querySelector("#effects-toggle-state");
+  const audioVolume = document.querySelector("#audio-volume");
+  const audioVolumeValue = document.querySelector("#audio-volume-value");
+  const audioStatus = document.querySelector("#audio-status");
   const resourceValues = {
     food: document.querySelector("#food-value"),
     wood: document.querySelector("#wood-value"),
@@ -51,6 +58,7 @@
   const playerSpeed = 230;
   const initialPlayerPosition = { x: 500, y: 500 };
   const saveKey = "mini-civilization-progress";
+  const audioSaveKey = "mini-civilization-audio";
   const initialResources = { food: 120, wood: 80, stone: 60 };
   const levels = [
     { number: 1, title: "Beginner Civilization", lockedText: "Available now" },
@@ -127,6 +135,7 @@
   ];
   const crystalDefinitionsById = new Map(crystalDefinitions.map((crystal) => [crystal.id, crystal]));
   const savedProgress = loadProgress();
+  const audioSettings = loadAudioPreferences();
   const state = {
     started: savedProgress.challenge.status === "active",
     currentLevel: savedProgress.currentLevel,
@@ -146,6 +155,16 @@
     resizeObserver: null,
     resizeTimeout: 0
   };
+  let audioContext = null;
+  let masterGain = null;
+  let musicGain = null;
+  let effectsGain = null;
+  let musicIntervalId = 0;
+  let musicNoteIndex = 0;
+  let lastFootstepAt = 0;
+  let audioUnavailable = false;
+  let warningPlayed = savedProgress.challenge.status === "active" &&
+    Math.ceil((savedProgress.challenge.deadline - Date.now()) / 1000) <= 30;
   const trees = [
     [86, 112, 1.05], [166, 209, 0.8], [244, 110, 0.75], [348, 170, 0.82],
     [845, 111, 1.03], [918, 224, 0.86], [778, 206, 0.75], [911, 431, 1.02],
@@ -158,6 +177,46 @@
     [833, 385, "#e8d18c"], [773, 276, "#f4e8b7"], [605, 538, "#e7d18d"],
     [489, 139, "#e9d596"], [400, 424, "#f3e7ae"], [565, 441, "#f3d986"]
   ];
+
+  function loadAudioPreferences() {
+    let serialized;
+    try {
+      serialized = window.localStorage.getItem(audioSaveKey);
+    } catch (error) {
+      console.warn("Could not read saved audio preferences.", error);
+      return { musicEnabled: true, effectsEnabled: true, volume: 0.45 };
+    }
+
+    if (!serialized) return { musicEnabled: true, effectsEnabled: true, volume: 0.45 };
+
+    let saved;
+    try {
+      saved = JSON.parse(serialized);
+    } catch (error) {
+      console.warn("Ignoring malformed audio preferences.", error);
+      return { musicEnabled: true, effectsEnabled: true, volume: 0.45 };
+    }
+    if (!saved || typeof saved !== "object") {
+      console.warn("Ignoring invalid audio preferences.");
+      return { musicEnabled: true, effectsEnabled: true, volume: 0.45 };
+    }
+
+    return {
+      musicEnabled: typeof saved.musicEnabled === "boolean" ? saved.musicEnabled : true,
+      effectsEnabled: typeof saved.effectsEnabled === "boolean" ? saved.effectsEnabled : true,
+      volume: Number.isFinite(saved.volume) && saved.volume >= 0 && saved.volume <= 1
+        ? saved.volume
+        : 0.45
+    };
+  }
+
+  function saveAudioPreferences() {
+    try {
+      window.localStorage.setItem(audioSaveKey, JSON.stringify(audioSettings));
+    } catch (error) {
+      console.error("Could not save audio preferences.", error);
+    }
+  }
 
   function defaultProgress() {
     return {
@@ -426,6 +485,183 @@
     inventoryList.replaceChildren(...items);
   }
 
+  function renderAudioPreferences() {
+    musicToggle.setAttribute("aria-pressed", String(audioSettings.musicEnabled));
+    musicToggle.setAttribute("aria-label", `${audioSettings.musicEnabled ? "Pause" : "Resume"} background music`);
+    musicToggleState.textContent = audioSettings.musicEnabled ? "ON" : "OFF";
+    musicToggle.classList.toggle("audio-enabled", audioSettings.musicEnabled);
+    effectsToggle.setAttribute("aria-pressed", String(audioSettings.effectsEnabled));
+    effectsToggle.setAttribute("aria-label", `${audioSettings.effectsEnabled ? "Turn off" : "Turn on"} sound effects`);
+    effectsToggleState.textContent = audioSettings.effectsEnabled ? "ON" : "OFF";
+    effectsToggle.classList.toggle("audio-enabled", audioSettings.effectsEnabled);
+    audioVolume.value = String(Math.round(audioSettings.volume * 100));
+    audioVolumeValue.textContent = `${audioVolume.value}%`;
+
+    const audioSupported = typeof window.AudioContext === "function" ||
+      typeof window.webkitAudioContext === "function";
+    audioStatus.textContent = !audioSupported || audioUnavailable
+      ? "Audio is unavailable in this browser."
+      : musicIntervalId
+        ? "Ambient music is playing."
+        : audioSettings.musicEnabled
+          ? state.started
+            ? "Music resumes after your next interaction."
+            : "Music starts when the game begins."
+          : "Music is paused.";
+  }
+
+  function applyAudioLevels() {
+    if (!audioContext) return;
+    const now = audioContext.currentTime;
+    masterGain.gain.setTargetAtTime(audioSettings.volume, now, 0.04);
+    musicGain.gain.setTargetAtTime(audioSettings.musicEnabled && musicIntervalId ? 0.16 : 0, now, 0.08);
+    effectsGain.gain.setTargetAtTime(audioSettings.effectsEnabled ? 0.72 : 0, now, 0.04);
+  }
+
+  function ensureAudioContext() {
+    if (audioUnavailable) return false;
+    if (!audioContext) {
+      const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+      if (typeof AudioContextConstructor !== "function") {
+        audioUnavailable = true;
+        renderAudioPreferences();
+        return false;
+      }
+
+      try {
+        audioContext = new AudioContextConstructor();
+        masterGain = audioContext.createGain();
+        musicGain = audioContext.createGain();
+        effectsGain = audioContext.createGain();
+        musicGain.connect(masterGain);
+        effectsGain.connect(masterGain);
+        masterGain.connect(audioContext.destination);
+        applyAudioLevels();
+      } catch (error) {
+        audioContext = null;
+        masterGain = null;
+        musicGain = null;
+        effectsGain = null;
+        audioUnavailable = true;
+        console.warn("Web Audio could not be initialized.", error);
+        renderAudioPreferences();
+        return false;
+      }
+    }
+
+    if (audioContext.state === "suspended") {
+      try {
+        audioContext.resume().catch((error) => {
+          console.warn("Web Audio could not be resumed.", error);
+        });
+      } catch (error) {
+        console.warn("Web Audio could not be resumed.", error);
+      }
+    }
+    return true;
+  }
+
+  function playTone(frequency, offset, duration, waveform, volume, endFrequency) {
+    if (!audioContext || !effectsGain) return;
+    const startAt = audioContext.currentTime + offset;
+    const oscillator = audioContext.createOscillator();
+    const envelope = audioContext.createGain();
+    oscillator.type = waveform;
+    oscillator.frequency.setValueAtTime(frequency, startAt);
+    if (endFrequency) {
+      oscillator.frequency.exponentialRampToValueAtTime(endFrequency, startAt + duration);
+    }
+    envelope.gain.setValueAtTime(0.0001, startAt);
+    envelope.gain.exponentialRampToValueAtTime(volume, startAt + Math.min(0.025, duration / 3));
+    envelope.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+    oscillator.connect(envelope);
+    envelope.connect(effectsGain);
+    oscillator.start(startAt);
+    oscillator.stop(startAt + duration + 0.02);
+  }
+
+  function playSound(sound, crystalType) {
+    if (!audioSettings.effectsEnabled || !ensureAudioContext()) return;
+
+    if (sound === "click") {
+      playTone(680, 0, 0.075, "sine", 0.12);
+    } else if (sound === "step") {
+      playTone(105, 0, 0.07, "triangle", 0.09, 72);
+    } else if (sound === "crystal") {
+      const isLegendary = crystalType && crystalType.rarity === "Legendary";
+      const isRare = crystalType && crystalType.rarity === "Rare";
+      const base = isLegendary ? 740 : isRare ? 620 : 520;
+      playTone(base, 0, 0.32, "sine", 0.2);
+      playTone(base * 1.25, 0.06, 0.38, "triangle", 0.13);
+      if (isRare || isLegendary) playTone(base * 1.5, 0.16, 0.48, "sine", 0.12);
+    } else if (sound === "reward") {
+      playTone(784, 0, 0.24, "triangle", 0.18);
+      playTone(1046.5, 0.12, 0.42, "sine", 0.17);
+      playTone(1318.5, 0.25, 0.48, "sine", 0.11);
+    } else if (sound === "challenge") {
+      playTone(523.25, 0, 0.42, "sine", 0.18);
+      playTone(659.25, 0.12, 0.48, "sine", 0.16);
+      playTone(783.99, 0.25, 0.65, "triangle", 0.16);
+    } else if (sound === "level") {
+      playTone(392, 0, 0.35, "triangle", 0.16);
+      playTone(523.25, 0.14, 0.42, "sine", 0.17);
+      playTone(659.25, 0.28, 0.5, "sine", 0.17);
+      playTone(783.99, 0.42, 0.72, "triangle", 0.14);
+    } else if (sound === "warning") {
+      playTone(880, 0, 0.12, "sine", 0.14);
+      playTone(880, 0.22, 0.12, "sine", 0.14);
+    } else if (sound === "game-over") {
+      playTone(440, 0, 0.35, "triangle", 0.17, 330);
+      playTone(330, 0.2, 0.55, "sine", 0.15, 220);
+    }
+  }
+
+  function playAmbientNote(frequency) {
+    if (!audioContext || !musicGain) return;
+    const startAt = audioContext.currentTime;
+    [frequency, frequency * 1.5].forEach((note, index) => {
+      const oscillator = audioContext.createOscillator();
+      const envelope = audioContext.createGain();
+      oscillator.type = index === 0 ? "sine" : "triangle";
+      oscillator.frequency.setValueAtTime(note, startAt);
+      envelope.gain.setValueAtTime(0.0001, startAt);
+      envelope.gain.exponentialRampToValueAtTime(index === 0 ? 0.28 : 0.07, startAt + 0.2);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, startAt + 1.65);
+      oscillator.connect(envelope);
+      envelope.connect(musicGain);
+      oscillator.start(startAt);
+      oscillator.stop(startAt + 1.7);
+    });
+  }
+
+  function playNextMusicNote() {
+    const notes = [261.63, 329.63, 392, 329.63, 293.66, 349.23, 440, 349.23];
+    playAmbientNote(notes[musicNoteIndex % notes.length]);
+    musicNoteIndex += 1;
+  }
+
+  function startMusic() {
+    if (!audioSettings.musicEnabled || !ensureAudioContext() || musicIntervalId) return;
+    musicGain.gain.setTargetAtTime(audioSettings.volume > 0 ? 0.16 : 0, audioContext.currentTime, 0.08);
+    playNextMusicNote();
+    musicIntervalId = window.setInterval(playNextMusicNote, 1800);
+    renderAudioPreferences();
+  }
+
+  function stopMusic() {
+    if (musicIntervalId) {
+      window.clearInterval(musicIntervalId);
+      musicIntervalId = 0;
+    }
+    applyAudioLevels();
+    renderAudioPreferences();
+  }
+
+  function handleAudioGesture() {
+    if (state.started && audioSettings.musicEnabled) startMusic();
+    else if (audioContext && audioContext.state === "suspended") ensureAudioContext();
+  }
+
   function formatTime(seconds) {
     const minutes = Math.floor(seconds / 60);
     const remainder = seconds % 60;
@@ -520,6 +756,9 @@
     const challenge = challenges[state.challenge.currentIndex];
     if (!challenge || state.challenge.status !== "active") return;
 
+    playSound("challenge");
+    playSound("reward");
+    if (challenge.number === challenges.length) playSound("level");
     clearChallengeTimer();
     state.challenge.remainingSeconds = Math.max(
       0,
@@ -531,6 +770,7 @@
     state.score += challenge.bonus;
     state.challenge.status = challenge.number === challenges.length ? "complete" : "success";
     state.started = false;
+    if (state.challenge.status === "complete") stopMusic();
     saveProgress();
     renderGameState();
     renderChallenge();
@@ -541,12 +781,14 @@
   function expireChallenge() {
     if (state.challenge.status !== "active") return;
 
+    playSound("game-over");
     clearChallengeTimer();
     state.challenge.status = "expired";
     state.challenge.deadline = 0;
     state.challenge.remainingSeconds = 0;
     state.challenge.lastResultScore = 0;
     state.started = false;
+    stopMusic();
     saveProgress();
     renderChallenge();
     settlementStatus.textContent = "Challenge time is up — your progress is saved";
@@ -562,6 +804,10 @@
     if (state.challenge.remainingSeconds === 0) {
       expireChallenge();
       return;
+    }
+    if (state.challenge.remainingSeconds <= 30 && !warningPlayed) {
+      warningPlayed = true;
+      playSound("warning");
     }
     renderChallenge();
   }
@@ -589,6 +835,8 @@
     state.challenge.remainingSeconds = challenge.seconds;
     state.challenge.lastResultScore = 0;
     state.started = true;
+    warningPlayed = false;
+    startMusic();
     state.challenge.timerId = window.setInterval(updateChallengeTimer, 1000);
     saveProgress();
     settlementStatus.textContent = `Challenge ${challenge.number} started — collect ${challenge.target} crystals`;
@@ -598,6 +846,7 @@
 
   function continueChallenge() {
     if (state.challenge.status !== "success") return;
+    playSound("level");
     state.challenge.currentIndex += 1;
     state.challenge.status = "ready";
     state.challenge.deadline = 0;
@@ -1053,6 +1302,11 @@
       state.player.x = nextX;
       state.player.y = nextY;
       state.progressNeedsSave = true;
+      const now = performance.now();
+      if (now - lastFootstepAt >= 420) {
+        lastFootstepAt = now;
+        playSound("step");
+      }
     }
     renderPlayerStatus();
   }
@@ -1067,6 +1321,8 @@
 
     event.preventDefault();
     state.keysDown.add(event.code);
+    if (state.started && audioSettings.musicEnabled) startMusic();
+    else if (audioSettings.effectsEnabled) ensureAudioContext();
   }
 
   function handleMovementKeyUp(event) {
@@ -1104,6 +1360,7 @@
     const challengeWasRunning = state.challenge.status === "active";
     clearChallengeTimer();
     state.started = false;
+    stopMusic();
     if (challengeWasRunning || state.challenge.status === "expired") {
       state.challenge.status = "ready";
       state.challenge.deadline = 0;
@@ -1158,6 +1415,8 @@
 
     state.collectedCrystalIds.add(crystal.id);
     state.score += crystal.reward;
+    playSound("crystal", type);
+    if (type.points >= 20) playSound("reward");
     state.collectionEffects.push({
       x: crystal.x,
       y: crystal.y,
@@ -1178,6 +1437,31 @@
   restartButton.addEventListener("click", restartGame);
   retryChallengeButton.addEventListener("click", retryChallenge);
   continueChallengeButton.addEventListener("click", continueChallenge);
+  musicToggle.addEventListener("click", () => {
+    audioSettings.musicEnabled = !audioSettings.musicEnabled;
+    saveAudioPreferences();
+    if (audioSettings.musicEnabled) startMusic();
+    else stopMusic();
+    renderAudioPreferences();
+  });
+  effectsToggle.addEventListener("click", () => {
+    audioSettings.effectsEnabled = !audioSettings.effectsEnabled;
+    saveAudioPreferences();
+    applyAudioLevels();
+    renderAudioPreferences();
+  });
+  audioVolume.addEventListener("input", () => {
+    audioSettings.volume = Number(audioVolume.value) / 100;
+    applyAudioLevels();
+    renderAudioPreferences();
+    saveAudioPreferences();
+  });
+  document.addEventListener("click", (event) => {
+    if (event.target instanceof Element && event.target.closest("button")) {
+      playSound("click");
+    }
+  });
+  document.addEventListener("pointerdown", handleAudioGesture, { passive: true });
   window.addEventListener("keydown", handleMovementKeyDown);
   window.addEventListener("keyup", handleMovementKeyUp);
   window.addEventListener("blur", stopPlayerMovement);
@@ -1195,6 +1479,7 @@
     state.resizeObserver = new ResizeObserver(resizeCanvas);
     state.resizeObserver.observe(canvas);
   }
+  renderAudioPreferences();
   renderGameState();
   showRestoredProgress();
   resizeCanvas();

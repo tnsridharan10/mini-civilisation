@@ -37,3 +37,4 @@ timer deadline, milestone rewards, inventory, player position, and score are
 saved in browser storage. Active timers resume after a page refresh. Challenge
 durations are 2:00, 1:50, 1:40, 1:30, and 1:20 respectively. Level 2–5 gameplay,
 building, and advanced resource collection remain out of scope.
+

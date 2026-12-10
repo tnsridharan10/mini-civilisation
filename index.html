@@ -137,6 +137,31 @@
             </div>
           </div>
 
+          <section class="panel audio-panel" aria-labelledby="audio-title">
+            <div class="panel-heading">
+              <h2 id="audio-title">Sound settings</h2>
+              <span class="audio-heading-icon" aria-hidden="true">♫</span>
+            </div>
+            <div class="audio-toggles">
+              <button class="audio-toggle" id="music-toggle" type="button" aria-pressed="true">
+                <span class="audio-toggle-icon" aria-hidden="true">♫</span>
+                <span>Music</span>
+                <strong id="music-toggle-state">ON</strong>
+              </button>
+              <button class="audio-toggle" id="effects-toggle" type="button" aria-pressed="true">
+                <span class="audio-toggle-icon" aria-hidden="true">♪</span>
+                <span>Effects</span>
+                <strong id="effects-toggle-state">ON</strong>
+              </button>
+            </div>
+            <label class="audio-volume-label" for="audio-volume">
+              <span>Volume</span>
+              <output id="audio-volume-value" for="audio-volume">45%</output>
+            </label>
+            <input id="audio-volume" class="audio-volume" type="range" min="0" max="100" value="45" aria-label="Game audio volume">
+            <p class="audio-status" id="audio-status" aria-live="polite">Music starts when the game begins.</p>
+          </section>
+
           <section class="panel challenge-panel" aria-labelledby="challenge-title">
             <div class="panel-heading">
               <h2 id="challenge-title">Challenge 1 of 5</h2>
@@ -176,7 +201,7 @@
       </section>
 
       <footer class="footer">
-        <span>MINI CIVILIZATION <span class="footer-separator">•</span> PHASE 5 CHALLENGES</span>
+        <span>MINI CIVILIZATION <span class="footer-separator">•</span> PHASE 6 AUDIO</span>
         <span>GROW AT YOUR OWN PACE <span aria-hidden="true">✦</span></span>
       </footer>
     </main>
