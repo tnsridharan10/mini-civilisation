@@ -27,7 +27,7 @@
           <div class="panel level-panel">
             <p class="eyebrow">YOUR JOURNEY</p>
             <h1 id="level-title">LEVEL 1 <span>—</span><br>BEGINNER<br>CIVILIZATION</h1>
-            <div class="level-progress" id="level-progress" aria-label="Level 1 of 10">
+            <div class="level-progress" id="level-progress" aria-label="Level 1 of 15">
               <span class="progress-fill" id="level-progress-fill"></span>
             </div>
             <p class="muted small-copy" id="level-meta">Easy · Collect 5 crystals</p>
@@ -70,7 +70,7 @@
               <span class="player-status-pill" id="player-motion-status">Idle</span>
             </div>
             <div class="player-detail-row"><span>Position</span><strong id="player-position">500, 500</strong></div>
-            <div class="player-detail-row"><span>Crystals found</span><strong id="crystal-count">0 / 25</strong></div>
+            <div class="player-detail-row"><span>Crystals found</span><strong id="crystal-count">0 / 35</strong></div>
             <div class="player-detail-row"><span>Selected object</span><strong id="selected-object-name">No crystal selected</strong></div>
           </div>
 
@@ -118,19 +118,19 @@
           <div class="world-heading">
             <div>
               <p class="eyebrow">A FRESH START</p>
-              <h2>Your homeland</h2>
+              <h2 id="world-environment-title">Geode Valley</h2>
             </div>
-            <div class="world-coordinates"><span class="coordinate-dot"></span> GEODE VALLEY <span class="coordinate-divider">/</span> DAY 1</div>
+            <div class="world-coordinates"><span class="coordinate-dot"></span> <span id="world-environment-name">GEODE VALLEY</span> <span class="coordinate-divider">/</span> DAY 1</div>
           </div>
           <div class="world-frame">
             <canvas id="game-canvas" tabindex="0" aria-describedby="movement-instructions" aria-label="A green valley settlement with trees, rocks, glowing crystals, geode barriers, moving hazards, and an explorer">
               Your browser does not support HTML Canvas.
             </canvas>
-            <div class="world-caption"><span class="caption-pin" aria-hidden="true">⌖</span> THE FIRST SETTLEMENT</div>
+            <div class="world-caption"><span class="caption-pin" aria-hidden="true">⌖</span> <span id="world-caption-title">THE FIRST SETTLEMENT</span></div>
             <div class="world-status" id="world-status" aria-live="polite">Click a glowing crystal to collect it</div>
           </div>
           <div class="world-controls">
-            <p id="movement-instructions"><span class="control-spark" aria-hidden="true">✦</span> Move with Arrow keys or W A S D. Navigate around obstacles, then click a nearby crystal to collect it.</p>
+            <p id="movement-instructions"><span class="control-spark" aria-hidden="true">✦</span> Move with Arrow keys or W A S D. Explore new areas, approach hidden crystals and navigate around obstacles before collecting.</p>
             <span class="view-label"><span aria-hidden="true">◉</span> OVERVIEW</span>
           </div>
         </section>
@@ -210,7 +210,7 @@
           <section class="panel levels-panel" aria-labelledby="levels-heading">
             <div class="panel-heading">
               <h2 id="levels-heading">Choose a level</h2>
-              <span class="level-count" id="level-count">01 <span>/</span> 10</span>
+              <span class="level-count" id="level-count">01 <span>/</span> 15</span>
             </div>
             <p class="level-notification" id="level-notification" aria-live="polite" hidden></p>
             <ol class="level-list" id="level-list" aria-label="Ten game levels"></ol>
@@ -253,7 +253,7 @@
             <dl class="profile-facts">
               <div><dt>Current level</dt><dd id="profile-current-level">Level 1</dd></div>
               <div><dt>Total score</dt><dd id="profile-total-score">0</dd></div>
-              <div><dt>Crystals found</dt><dd id="profile-crystal-count">0 / 25</dd></div>
+              <div><dt>Crystals found</dt><dd id="profile-crystal-count">0 / 35</dd></div>
               <div><dt>Missions completed</dt><dd id="profile-mission-count">0</dd></div>
               <div><dt>Achievements</dt><dd id="profile-achievement-count">0 / 7</dd></div>
               <div><dt>Puzzles completed</dt><dd id="profile-puzzle-count">0</dd></div>
@@ -272,7 +272,7 @@
             </div>
             <div class="statistics-grid">
               <div class="statistic-card"><span>Games played</span><strong id="stat-games-played">0</strong></div>
-              <div class="statistic-card"><span>Levels completed</span><strong id="stat-levels-completed">0 / 10</strong></div>
+              <div class="statistic-card"><span>Levels completed</span><strong id="stat-levels-completed">0 / 15</strong></div>
               <div class="statistic-card"><span>Total crystals found</span><strong id="stat-total-crystals">0</strong></div>
               <div class="statistic-card"><span>Total points earned</span><strong id="stat-total-points">0</strong></div>
               <div class="statistic-card"><span>Puzzles completed</span><strong id="stat-puzzles-completed">0</strong></div>
@@ -306,12 +306,12 @@
             </section>
             <div class="progress-chart-list" aria-label="Collection and completion progress">
               <div class="progress-chart-item">
-                <div class="chart-heading"><h4>Crystal collection</h4><span id="chart-crystals-label">0 / 25</span></div>
-                <div class="statistics-progress" id="chart-crystals-progress" role="progressbar" aria-label="Crystal collection progress" aria-valuemin="0" aria-valuemax="25" aria-valuenow="0"><span id="chart-crystals-fill"></span></div>
+                <div class="chart-heading"><h4>Crystal collection</h4><span id="chart-crystals-label">0 / 35</span></div>
+                <div class="statistics-progress" id="chart-crystals-progress" role="progressbar" aria-label="Crystal collection progress" aria-valuemin="0" aria-valuemax="35" aria-valuenow="0"><span id="chart-crystals-fill"></span></div>
               </div>
               <div class="progress-chart-item">
-                <div class="chart-heading"><h4>Level completion</h4><span id="chart-levels-label">0 / 10</span></div>
-                <div class="statistics-progress" id="chart-levels-progress" role="progressbar" aria-label="Level completion progress" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><span id="chart-levels-fill"></span></div>
+                <div class="chart-heading"><h4>Level completion</h4><span id="chart-levels-label">0 / 15</span></div>
+                <div class="statistics-progress" id="chart-levels-progress" role="progressbar" aria-label="Level completion progress" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0"><span id="chart-levels-fill"></span></div>
               </div>
               <div class="progress-chart-item">
                 <div class="chart-heading"><h4>Today's missions</h4><span id="chart-missions-label">0 / 5</span></div>
@@ -468,7 +468,7 @@
       </section>
 
       <footer class="footer">
-        <span>MINI CIVILIZATION <span class="footer-separator">•</span> PHASE 10 PLAYER DASHBOARD</span>
+        <span>MINI CIVILIZATION <span class="footer-separator">•</span> PHASE 12 NEW ENVIRONMENTS</span>
         <span>GROW AT YOUR OWN PACE <span aria-hidden="true">✦</span></span>
       </footer>
     </main>

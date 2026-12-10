@@ -7,6 +7,9 @@
   const settlementStatus = document.querySelector("#settlement-status span:last-child");
   const worldStatus = document.querySelector("#world-status");
   const levelTitle = document.querySelector("#level-title");
+  const worldEnvironmentTitle = document.querySelector("#world-environment-title");
+  const worldEnvironmentName = document.querySelector("#world-environment-name");
+  const worldCaptionTitle = document.querySelector("#world-caption-title");
   const levelList = document.querySelector("#level-list");
   const scoreValue = document.querySelector("#score-value");
   const currentLevelLabel = document.querySelector(".live-indicator");
@@ -171,16 +174,21 @@
   const audioSaveKey = "mini-civilization-audio";
   const initialResources = { food: 120, wood: 80, stone: 60 };
   const levels = [
-    { number: 1, title: "Beginner Civilization", difficulty: "Easy", target: 5, advancedChallenge: { name: "First Facets", seconds: 180, reward: 50 } },
-    { number: 2, title: "Growing Settlement", difficulty: "Easy", target: 7, advancedChallenge: { name: "Sapphire Sprint", seconds: 165, reward: 60 } },
-    { number: 3, title: "Emerging Society", difficulty: "Normal", target: 9, advancedChallenge: { name: "Emerald Circuit", seconds: 150, reward: 75 } },
-    { number: 4, title: "Thriving Civilization", difficulty: "Normal", target: 11, advancedChallenge: { name: "Amethyst Passage", seconds: 140, reward: 90 } },
-    { number: 5, title: "Grand Civilization", difficulty: "Medium", target: 13, advancedChallenge: { name: "Ruby Gauntlet", seconds: 130, reward: 110 } },
-    { number: 6, title: "Crystal Confluence", difficulty: "Medium", target: 15, advancedChallenge: { name: "Diamond Drift", seconds: 120, reward: 130 } },
-    { number: 7, title: "Geode Frontier", difficulty: "Hard", target: 18, advancedChallenge: { name: "Falling Shards", seconds: 110, reward: 150 } },
-    { number: 8, title: "Prismatic Basin", difficulty: "Hard", target: 21, advancedChallenge: { name: "Geode Maze", seconds: 100, reward: 175 } },
-    { number: 9, title: "Heart of the Valley", difficulty: "Expert", target: 23, advancedChallenge: { name: "Prism Run", seconds: 90, reward: 200 } },
-    { number: 10, title: "Geode Pantograph", difficulty: "Expert", target: 25, advancedChallenge: { name: "Pantograph Trial", seconds: 80, reward: 250 } }
+    { number: 1, title: "Beginner Civilization", difficulty: "Easy", target: 5, environment: "Geode Valley", environmentId: "valley", advancedChallenge: { name: "First Facets", seconds: 180, reward: 50 } },
+    { number: 2, title: "Growing Settlement", difficulty: "Easy", target: 7, environment: "Geode Valley", environmentId: "valley", advancedChallenge: { name: "Sapphire Sprint", seconds: 165, reward: 60 } },
+    { number: 3, title: "Emerging Society", difficulty: "Normal", target: 9, environment: "Geode Valley", environmentId: "valley", advancedChallenge: { name: "Emerald Circuit", seconds: 150, reward: 75 } },
+    { number: 4, title: "Thriving Civilization", difficulty: "Normal", target: 11, environment: "Geode Valley", environmentId: "valley", advancedChallenge: { name: "Amethyst Passage", seconds: 140, reward: 90 } },
+    { number: 5, title: "Grand Civilization", difficulty: "Medium", target: 13, environment: "Geode Valley", environmentId: "valley", advancedChallenge: { name: "Ruby Gauntlet", seconds: 130, reward: 110 } },
+    { number: 6, title: "Crystal Confluence", difficulty: "Medium", target: 15, environment: "Geode Valley", environmentId: "valley", advancedChallenge: { name: "Diamond Drift", seconds: 120, reward: 130 } },
+    { number: 7, title: "Geode Frontier", difficulty: "Hard", target: 18, environment: "Geode Valley", environmentId: "valley", advancedChallenge: { name: "Falling Shards", seconds: 110, reward: 150 } },
+    { number: 8, title: "Prismatic Basin", difficulty: "Hard", target: 21, environment: "Geode Valley", environmentId: "valley", advancedChallenge: { name: "Geode Maze", seconds: 100, reward: 175 } },
+    { number: 9, title: "Heart of the Valley", difficulty: "Expert", target: 23, environment: "Geode Valley", environmentId: "valley", advancedChallenge: { name: "Prism Run", seconds: 90, reward: 200 } },
+    { number: 10, title: "Geode Pantograph", difficulty: "Expert", target: 25, environment: "Geode Valley", environmentId: "valley", advancedChallenge: { name: "Pantograph Trial", seconds: 80, reward: 250 } },
+    { number: 11, title: "Crystal Cave", difficulty: "Expert", target: 27, environment: "Crystal Cave", environmentId: "crystalCave", advancedChallenge: { name: "Cave of Echoes", seconds: 75, reward: 275 } },
+    { number: 12, title: "Underground Mine", difficulty: "Expert", target: 29, environment: "Underground Mine", environmentId: "undergroundMine", advancedChallenge: { name: "Deep Vein Rush", seconds: 70, reward: 300 } },
+    { number: 13, title: "Ice Crystal World", difficulty: "Expert", target: 31, environment: "Ice Crystal World", environmentId: "iceWorld", advancedChallenge: { name: "Frostline Run", seconds: 65, reward: 350 } },
+    { number: 14, title: "Magical Forest", difficulty: "Expert", target: 33, environment: "Magical Forest", environmentId: "magicalForest", advancedChallenge: { name: "Moonlit Canopy", seconds: 60, reward: 400 } },
+    { number: 15, title: "Diamond Kingdom", difficulty: "Expert", target: 35, environment: "Diamond Kingdom", environmentId: "diamondKingdom", advancedChallenge: { name: "Crown Jewel Trial", seconds: 55, reward: 500 } }
   ];
   const levelObstacleLayouts = [
     { walls: [{ x: 430, y: 350, width: 70, height: 14 }], rocks: [], movers: [{ x: 550, y: 325, axis: "x", range: 40, period: 2200, phase: 0, radius: 14 }] },
@@ -192,8 +200,42 @@
     { walls: [{ x: 420, y: 300, width: 16, height: 115 }, { x: 560, y: 300, width: 16, height: 115 }], rocks: [{ x: 500, y: 450, radius: 26 }], movers: [{ x: 500, y: 280, axis: "x", range: 90, period: 2000, phase: 0.2, radius: 16 }, { x: 590, y: 350, axis: "y", range: 60, period: 2100, phase: 1.5, radius: 15 }] },
     { walls: [{ x: 390, y: 320, width: 110, height: 16 }, { x: 510, y: 365, width: 110, height: 16 }, { x: 480, y: 270, width: 16, height: 48 }], rocks: [{ x: 565, y: 420, radius: 20 }], movers: [{ x: 500, y: 290, axis: "y", range: 55, period: 1900, phase: 0.4, radius: 16 }, { x: 570, y: 345, axis: "x", range: 60, period: 2200, phase: 1.2, radius: 15 }] },
     { walls: [{ x: 400, y: 300, width: 16, height: 130 }, { x: 580, y: 300, width: 16, height: 130 }, { x: 460, y: 385, width: 65, height: 16 }], rocks: [{ x: 500, y: 455, radius: 26 }], movers: [{ x: 500, y: 270, axis: "x", range: 100, period: 1900, phase: 0.5, radius: 17 }, { x: 580, y: 350, axis: "y", range: 65, period: 2000, phase: 1.6, radius: 16 }, { x: 510, y: 410, axis: "x", range: 65, period: 2300, phase: 0.1, radius: 15 }] },
-    { walls: [{ x: 365, y: 305, width: 16, height: 135 }, { x: 620, y: 305, width: 16, height: 135 }, { x: 430, y: 330, width: 65, height: 16 }, { x: 520, y: 390, width: 80, height: 16 }], rocks: [{ x: 500, y: 450, radius: 28 }], movers: [{ x: 500, y: 270, axis: "x", range: 110, period: 1800, phase: 0.3, radius: 17 }, { x: 570, y: 340, axis: "y", range: 70, period: 1900, phase: 1.1, radius: 16 }, { x: 490, y: 410, axis: "x", range: 90, period: 2100, phase: 1.8, radius: 16 }, { x: 600, y: 430, axis: "y", range: 45, period: 1700, phase: 0.8, radius: 15 }] }
+    { walls: [{ x: 365, y: 305, width: 16, height: 135 }, { x: 620, y: 305, width: 16, height: 135 }, { x: 430, y: 330, width: 65, height: 16 }, { x: 520, y: 390, width: 80, height: 16 }], rocks: [{ x: 500, y: 450, radius: 28 }], movers: [{ x: 500, y: 270, axis: "x", range: 110, period: 1800, phase: 0.3, radius: 17 }, { x: 570, y: 340, axis: "y", range: 70, period: 1900, phase: 1.1, radius: 16 }, { x: 490, y: 410, axis: "x", range: 90, period: 2100, phase: 1.8, radius: 16 }, { x: 600, y: 430, axis: "y", range: 45, period: 1700, phase: 0.8, radius: 15 }] },
+    { walls: [{ x: 385, y: 285, width: 18, height: 150 }, { x: 600, y: 310, width: 18, height: 145 }, { x: 450, y: 355, width: 100, height: 16 }], rocks: [{ x: 530, y: 455, radius: 24 }], movers: [{ x: 500, y: 250, axis: "x", range: 125, period: 1750, phase: 0.4, radius: 18 }, { x: 550, y: 380, axis: "y", range: 70, period: 1850, phase: 1.2, radius: 17 }, { x: 420, y: 540, axis: "x", range: 45, period: 2100, phase: 0.7, radius: 15 }] },
+    { walls: [{ x: 350, y: 300, width: 18, height: 180 }, { x: 635, y: 300, width: 18, height: 180 }, { x: 420, y: 315, width: 95, height: 15 }, { x: 500, y: 420, width: 110, height: 16 }], rocks: [{ x: 560, y: 565, radius: 24 }, { x: 590, y: 275, radius: 20 }], movers: [{ x: 500, y: 265, axis: "x", range: 145, period: 1650, phase: 0.9, radius: 18 }, { x: 570, y: 350, axis: "y", range: 90, period: 1800, phase: 1.1, radius: 17 }, { x: 390, y: 555, axis: "x", range: 65, period: 2050, phase: 1.7, radius: 16 }] },
+    { walls: [{ x: 400, y: 280, width: 16, height: 180 }, { x: 585, y: 280, width: 16, height: 180 }, { x: 430, y: 360, width: 65, height: 16 }, { x: 510, y: 320, width: 65, height: 16 }], rocks: [{ x: 550, y: 560, radius: 26 }], movers: [{ x: 500, y: 255, axis: "x", range: 120, period: 1550, phase: 0.1, radius: 18 }, { x: 555, y: 365, axis: "y", range: 90, period: 1700, phase: 1.8, radius: 18 }, { x: 410, y: 560, axis: "x", range: 70, period: 1900, phase: 2.2, radius: 16 }, { x: 610, y: 470, axis: "y", range: 50, period: 1650, phase: 0.5, radius: 16 }] },
+    { walls: [{ x: 360, y: 300, width: 16, height: 195 }, { x: 625, y: 300, width: 16, height: 195 }, { x: 410, y: 325, width: 95, height: 16 }, { x: 500, y: 390, width: 105, height: 16 }, { x: 445, y: 460, width: 110, height: 16 }], rocks: [{ x: 560, y: 585, radius: 27 }, { x: 560, y: 285, radius: 20 }], movers: [{ x: 500, y: 240, axis: "x", range: 150, period: 1450, phase: 0.6, radius: 19 }, { x: 550, y: 360, axis: "y", range: 100, period: 1600, phase: 1.4, radius: 18 }, { x: 400, y: 575, axis: "x", range: 60, period: 1850, phase: 2.1, radius: 17 }, { x: 610, y: 485, axis: "y", range: 55, period: 1500, phase: 0.9, radius: 16 }] },
+    { walls: [{ x: 350, y: 270, width: 18, height: 200 }, { x: 632, y: 270, width: 18, height: 200 }, { x: 415, y: 315, width: 90, height: 16 }, { x: 510, y: 390, width: 100, height: 16 }, { x: 430, y: 435, width: 120, height: 16 }], rocks: [{ x: 500, y: 570, radius: 22 }, { x: 575, y: 255, radius: 21 }], movers: [{ x: 500, y: 235, axis: "x", range: 160, period: 1400, phase: 0.2, radius: 19 }, { x: 575, y: 350, axis: "y", range: 115, period: 1550, phase: 1.6, radius: 18 }, { x: 350, y: 540, axis: "x", range: 60, period: 1750, phase: 2.3, radius: 17 }, { x: 610, y: 500, axis: "y", range: 60, period: 1450, phase: 0.8, radius: 17 }] }
   ];
+  const environmentLayouts = {
+    crystalCave: { angle: -0.22, scaleX: 0.9, scaleY: 0.82 },
+    undergroundMine: { angle: 0.48, scaleX: 0.86, scaleY: 0.9 },
+    iceWorld: { angle: -0.72, scaleX: 0.92, scaleY: 0.88 },
+    magicalForest: { angle: 1.08, scaleX: 0.84, scaleY: 0.9 },
+    diamondKingdom: { angle: 1.82, scaleX: 0.9, scaleY: 0.84 }
+  };
+  const environmentThemes = {
+    crystalCave: {
+      sky: "#17142d", ground: "#312844", glow: "#9375ff", accent: "#c5a6ff",
+      label: "CRYSTAL CAVE"
+    },
+    undergroundMine: {
+      sky: "#30251f", ground: "#4b382d", glow: "#e9a64e", accent: "#f4ce79",
+      label: "UNDERGROUND MINE"
+    },
+    iceWorld: {
+      sky: "#173550", ground: "#39708d", glow: "#86e9ff", accent: "#d8f8ff",
+      label: "ICE CRYSTAL WORLD"
+    },
+    magicalForest: {
+      sky: "#163c35", ground: "#28634b", glow: "#70e6b2", accent: "#c8f29b",
+      label: "MAGICAL FOREST"
+    },
+    diamondKingdom: {
+      sky: "#191c48", ground: "#34477a", glow: "#a9eaff", accent: "#fff0a8",
+      label: "DIAMOND KINGDOM"
+    }
+  };
 
   function defaultLevelChallengeState(levelNumber, status = "ready") {
     const level = levels[levelNumber - 1];
@@ -387,6 +429,11 @@
     { id: "emerald", name: "Emerald Crystal", description: "A bright green shard carrying the valley's natural energy.", rarity: "Uncommon", points: 10, bonus: 2, color: "#55d48b" },
     { id: "amethyst", name: "Amethyst Crystal", description: "A violet crystal prized for its clear faceted glow.", rarity: "Rare", points: 15, bonus: 5, color: "#b78cff" },
     { id: "diamond", name: "Diamond Crystal", description: "A brilliant, exceptionally rare crystal from the deepest seam.", rarity: "Legendary", points: 25, bonus: 15, color: "#d8f6ff" },
+    { id: "opal", name: "Cave Opal", description: "An iridescent stone hidden among deep cave crystals.", rarity: "Rare", points: 18, bonus: 8, color: "#d69bff" },
+    { id: "obsidian", name: "Obsidian Shard", description: "A dark volcanic crystal recovered from the mine.", rarity: "Uncommon", points: 14, bonus: 5, color: "#7783a8" },
+    { id: "frost", name: "Frost Crystal", description: "A clear ice-born crystal from the frozen peaks.", rarity: "Rare", points: 20, bonus: 10, color: "#a9f3ff" },
+    { id: "starbloom", name: "Starbloom Crystal", description: "A luminous forest gem that glows beneath the canopy.", rarity: "Rare", points: 18, bonus: 8, color: "#a9f58c" },
+    { id: "crown-diamond", name: "Crown Diamond", description: "A royal diamond guarded in the heart of the kingdom.", rarity: "Legendary", points: 30, bonus: 20, color: "#fff0a8" },
     { id: "legacy-amethyst", name: "Amethyst", description: "A purple crystal discovered in the original geode valley.", rarity: "Rare", points: 10, bonus: 0, color: "#b78cff" },
     { id: "legacy-rose-quartz", name: "Rose Quartz", description: "A soft pink mineral from the valley floor.", rarity: "Common", points: 10, bonus: 0, color: "#f08cbd" },
     { id: "legacy-citrine", name: "Citrine", description: "A golden stone warmed by the valley sun.", rarity: "Common", points: 10, bonus: 0, color: "#f4ce69" },
@@ -395,19 +442,23 @@
     { id: "legacy-moonstone", name: "Moonstone", description: "A pale crystal with a gentle pearly sheen.", rarity: "Uncommon", points: 10, bonus: 0, color: "#b9e5e8" }
   ];
   const crystalTypesById = new Map(crystalTypes.map((type) => [type.id, type]));
-  function createCrystal(id, typeId, x, y, size, phase) {
+  function createCrystal(id, typeId, x, y, size, phase, options = {}) {
     const type = crystalTypesById.get(typeId);
     if (!type) throw new Error(`Unknown crystal type: ${typeId}`);
+    const specialBonus = options.specialBonus || 0;
     return {
       id,
       typeId,
-      name: type.name,
+      name: options.name || type.name,
       x,
       y,
       size,
       color: type.color,
-      reward: type.points + type.bonus,
+      reward: type.points + type.bonus + specialBonus,
       bonus: type.bonus,
+      specialBonus,
+      hidden: options.hidden === true,
+      requiredLevel: options.requiredLevel || 1,
       phase
     };
   }
@@ -437,9 +488,53 @@
     createCrystal("diamond-north", "diamond", 950, 500, 25, 1.2),
     createCrystal("ruby-south", "ruby", 60, 320, 24, 3.2),
     createCrystal("sapphire-south", "sapphire", 940, 270, 25, 0.3),
-    createCrystal("diamond-south", "diamond", 480, 95, 26, 2.7)
+    createCrystal("diamond-south", "diamond", 480, 95, 26, 2.7),
+    createCrystal("cave-opal", "opal", 455, 122, 29, 1.4, { requiredLevel: 11 }),
+    createCrystal("cave-heart", "diamond", 565, 238, 31, 2.6, { name: "Cave Heart", hidden: true, requiredLevel: 11, specialBonus: 75 }),
+    createCrystal("mine-obsidian", "obsidian", 390, 510, 27, 0.9, { requiredLevel: 11 }),
+    createCrystal("mine-ruby", "ruby", 620, 468, 25, 2.2, { name: "Mine Ruby", hidden: true, requiredLevel: 11, specialBonus: 40 }),
+    createCrystal("ice-frost", "frost", 440, 184, 28, 1.8, { requiredLevel: 11 }),
+    createCrystal("ice-sapphire", "sapphire", 590, 510, 26, 3.1, { name: "Frost Sapphire", hidden: true, requiredLevel: 11, specialBonus: 45 }),
+    createCrystal("forest-starbloom", "starbloom", 365, 475, 27, 0.5, { requiredLevel: 11 }),
+    createCrystal("forest-emerald", "emerald", 650, 310, 25, 2.7, { name: "Moonlit Emerald", hidden: true, requiredLevel: 11, specialBonus: 40 }),
+    createCrystal("kingdom-crown", "crown-diamond", 450, 180, 30, 2.0, { requiredLevel: 11 }),
+    createCrystal("kingdom-diamond", "diamond", 590, 470, 27, 3.8, { name: "Royal Diamond", hidden: true, requiredLevel: 11, specialBonus: 100 })
   ];
   const crystalDefinitionsById = new Map(crystalDefinitions.map((crystal) => [crystal.id, crystal]));
+  const crystalLayoutIndexes = new Map(
+    crystalDefinitions.map((crystal, index) => [crystal.id, index])
+  );
+
+  function getCrystalPosition(crystal) {
+    const level = levels[state.currentLevel - 1];
+    const layout = environmentLayouts[level.environmentId];
+    if (!layout) return { x: crystal.x, y: crystal.y };
+
+    const angle = layout.angle;
+    const cosine = Math.cos(angle);
+    const sine = Math.sin(angle);
+    const deltaX = crystal.x - world.width / 2;
+    const deltaY = crystal.y - world.height / 2;
+    const index = crystalLayoutIndexes.get(crystal.id) || 0;
+    const offsetX = Math.cos(index * 2.4 + angle) * (index % 2 ? 10 : -10);
+    const offsetY = Math.sin(index * 1.7 + angle) * 8;
+    return {
+      x: Math.max(crystal.size, Math.min(
+        world.width - crystal.size,
+        world.width / 2 + (deltaX * cosine - deltaY * sine) * layout.scaleX + offsetX
+      )),
+      y: Math.max(crystal.size, Math.min(
+        world.height - crystal.size,
+        world.height / 2 + (deltaX * sine + deltaY * cosine) * layout.scaleY + offsetY
+      ))
+    };
+  }
+
+  function isHiddenCrystalRevealed(crystal, position = getCrystalPosition(crystal)) {
+    return !crystal.hidden ||
+      Math.hypot(state.player.x - position.x, state.player.y - position.y) <= 135;
+  }
+
   const savedProgress = loadProgress();
   const audioSettings = loadAudioPreferences();
   const state = {
@@ -1574,7 +1669,7 @@
         if (state.achievementProgress.unlockedIds.has(achievement.id)) return;
         const eligible = {
           "first-crystal": state.collectedCrystalIds.size >= 1,
-          "crystal-hunter": state.collectedCrystalIds.size >= crystalDefinitions.length,
+          "crystal-hunter": state.collectedCrystalIds.size >= 25,
           "geode-master": state.achievementProgress.puzzlesCompleted >= 10,
           "pattern-artist": state.achievementProgress.drawingsCreated >= 10,
           "score-champion": state.score >= 500,
@@ -1696,7 +1791,16 @@
       document.createElement("br"),
       document.createTextNode(titleWords.slice(1).join(" "))
     );
-    levelMeta.textContent = `${level.difficulty} · Collect ${level.target} crystals · Highest score ${state.levelProgress.highScores[level.number]}`;
+    levelMeta.textContent = `${level.difficulty} · ${level.environment} · Collect ${level.target} crystals · Highest score ${state.levelProgress.highScores[level.number]}`;
+    worldEnvironmentTitle.textContent = level.environment;
+    worldEnvironmentName.textContent = level.environment.toUpperCase();
+    worldCaptionTitle.textContent = level.environment === "Geode Valley"
+      ? "THE FIRST SETTLEMENT"
+      : level.environment.toUpperCase();
+    canvas.setAttribute(
+      "aria-label",
+      `Explore ${level.environment} with glowing crystals, environment decorations, blocked paths, moving hazards, and an explorer`
+    );
     currentLevelLabel.textContent = `●  LEVEL ${level.number}`;
     levelProgress.setAttribute("aria-label", `Level ${level.number} of ${levels.length}`);
     levelProgressFill.style.width = `${(state.levelProgress.completedLevelIds.size / levels.length) * 100}%`;
@@ -1729,7 +1833,7 @@
       card.type = "button";
       card.disabled = !isUnlocked;
       card.dataset.level = String(level.number);
-      card.setAttribute("aria-label", `Level ${level.number}, ${level.title}, ${level.difficulty}, collect ${level.target} crystals, ${isCompleted ? "completed" : isUnlocked ? "unlocked" : "locked"}, highest score ${state.levelProgress.highScores[level.number]}`);
+      card.setAttribute("aria-label", `Level ${level.number}, ${level.title}, ${level.environment}, ${level.difficulty}, collect ${level.target} crystals, ${isCompleted ? "completed" : isUnlocked ? "unlocked" : "locked"}, highest score ${state.levelProgress.highScores[level.number]}`);
       if (isCurrent) card.setAttribute("aria-current", "step");
 
       const node = document.createElement("span");
@@ -1740,7 +1844,7 @@
       const title = document.createElement("strong");
       title.textContent = level.title;
       const description = document.createElement("small");
-      description.textContent = `${level.difficulty} · Target ${level.target} · Best ${state.levelProgress.highScores[level.number]}`;
+      description.textContent = `${level.environment} · ${level.difficulty} · Target ${level.target} · Best ${state.levelProgress.highScores[level.number]}`;
       details.append(title, description);
 
       const status = document.createElement("span");
@@ -2594,13 +2698,18 @@
   }
 
   function drawCrystal(crystal, time) {
-    if (state.levelRun.collectedCrystalIds.has(crystal.id)) return;
+    if (
+      state.levelRun.collectedCrystalIds.has(crystal.id) ||
+      crystal.requiredLevel > state.currentLevel
+    ) return;
+    const position = getCrystalPosition(crystal);
+    if (!isHiddenCrystalRevealed(crystal, position)) return;
 
     const bob = Math.sin(time / 700 + crystal.phase) * 2.2;
     const pulse = 0.7 + Math.sin(time / 500 + crystal.phase) * 0.3;
     const size = crystal.size;
     context.save();
-    context.translate(crystal.x, crystal.y + bob);
+    context.translate(position.x, position.y + bob);
 
     context.globalAlpha = 0.18 + pulse * 0.12;
     context.fillStyle = crystal.color;
@@ -2648,6 +2757,18 @@
     context.lineTo(size * 0.1, -size * 0.78);
     context.lineTo(size * 0.4, -size * 1.08);
     context.stroke();
+
+    if (crystal.specialBonus > 0) {
+      context.strokeStyle = `rgba(255, 230, 143, ${0.55 + pulse * 0.35})`;
+      context.lineWidth = 2;
+      context.beginPath();
+      context.arc(0, -size * 0.55, size * 0.92, 0, Math.PI * 2);
+      context.stroke();
+      context.fillStyle = "#fff0a8";
+      context.beginPath();
+      context.arc(size * 0.6, -size * 1.2, 3.2, 0, Math.PI * 2);
+      context.fill();
+    }
 
     if (state.selectedCrystalId === crystal.id) {
       context.strokeStyle = "rgba(255, 255, 232, 0.9)";
@@ -2795,9 +2916,228 @@
     });
   }
 
+  function drawBackdropPeak(x, baseY, width, height, color, highlight) {
+    context.fillStyle = color;
+    context.beginPath();
+    context.moveTo(x - width / 2, baseY);
+    context.lineTo(x, baseY - height);
+    context.lineTo(x + width / 2, baseY);
+    context.closePath();
+    context.fill();
+    context.fillStyle = highlight;
+    context.beginPath();
+    context.moveTo(x, baseY - height);
+    context.lineTo(x + width * 0.13, baseY - height * 0.62);
+    context.lineTo(x + width * 0.32, baseY);
+    context.lineTo(x + width * 0.08, baseY);
+    context.closePath();
+    context.fill();
+  }
+
+  function drawEnvironmentCrystalCluster(x, y, size, color, time) {
+    const pulse = 0.7 + Math.sin(time / 650 + x) * 0.3;
+    context.save();
+    context.translate(x, y);
+    context.globalAlpha = 0.35 + pulse * 0.25;
+    context.shadowColor = color;
+    context.shadowBlur = 20 * pulse;
+    context.fillStyle = color;
+    [-0.38, 0, 0.38].forEach((offset, index) => {
+      const height = size * (index === 1 ? 1 : 0.64);
+      context.beginPath();
+      context.moveTo(offset * size - size * 0.13, 0);
+      context.lineTo(offset * size - size * 0.08, -height * 0.68);
+      context.lineTo(offset * size, -height);
+      context.lineTo(offset * size + size * 0.14, 0);
+      context.closePath();
+      context.fill();
+    });
+    context.restore();
+  }
+
+  function drawEnvironmentBackground(level, time) {
+    const theme = environmentThemes[level.environmentId];
+    const gradient = context.createLinearGradient(0, 0, 0, world.height);
+    gradient.addColorStop(0, theme.sky);
+    gradient.addColorStop(1, theme.ground);
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, world.width, world.height);
+
+    const glow = context.createRadialGradient(500, 300, 30, 500, 330, 620);
+    glow.addColorStop(0, `${theme.glow}35`);
+    glow.addColorStop(1, `${theme.sky}00`);
+    context.fillStyle = glow;
+    context.fillRect(0, 0, world.width, world.height);
+
+    context.save();
+    context.globalAlpha = 0.24;
+    for (let index = 0; index < 56; index += 1) {
+      const x = (index * 173 + level.number * 47) % world.width;
+      const y = (index * 97 + level.number * 29) % world.height;
+      const radius = 1 + (index % 3) * 0.5;
+      context.fillStyle = theme.accent;
+      context.beginPath();
+      context.arc(x, y + Math.sin(time / 900 + index) * 2, radius, 0, Math.PI * 2);
+      context.fill();
+    }
+    context.restore();
+
+    if (level.environmentId === "crystalCave") {
+      context.fillStyle = "rgba(10, 9, 24, 0.66)";
+      context.beginPath();
+      context.moveTo(0, 0);
+      context.lineTo(world.width, 0);
+      context.lineTo(world.width, 105);
+      context.lineTo(885, 68);
+      context.lineTo(785, 128);
+      context.lineTo(680, 74);
+      context.lineTo(560, 121);
+      context.lineTo(430, 65);
+      context.lineTo(310, 127);
+      context.lineTo(180, 70);
+      context.lineTo(80, 120);
+      context.lineTo(0, 86);
+      context.closePath();
+      context.fill();
+      context.fillStyle = "rgba(10, 9, 24, 0.48)";
+      context.beginPath();
+      context.moveTo(0, 580);
+      context.lineTo(145, 535);
+      context.lineTo(260, 588);
+      context.lineTo(410, 548);
+      context.lineTo(555, 590);
+      context.lineTo(735, 540);
+      context.lineTo(870, 585);
+      context.lineTo(1000, 545);
+      context.lineTo(1000, 680);
+      context.lineTo(0, 680);
+      context.closePath();
+      context.fill();
+      drawEnvironmentCrystalCluster(112, 575, 58, "#a77aff", time);
+      drawEnvironmentCrystalCluster(858, 565, 70, "#67dce2", time);
+      drawEnvironmentCrystalCluster(747, 120, 45, "#cf8cff", time);
+    } else if (level.environmentId === "undergroundMine") {
+      context.fillStyle = "rgba(20, 17, 18, 0.35)";
+      context.fillRect(0, 0, world.width, world.height);
+      [80, 300, 700, 920].forEach((x) => {
+        context.fillStyle = "#5f4636";
+        context.fillRect(x, 100, 18, 475);
+        context.fillStyle = "#a47a51";
+        context.fillRect(x - 9, 120, 36, 16);
+      });
+      context.strokeStyle = "#c18a51";
+      context.lineWidth = 6;
+      context.beginPath();
+      context.moveTo(0, 590);
+      context.lineTo(world.width, 590);
+      context.moveTo(0, 626);
+      context.lineTo(world.width, 626);
+      context.stroke();
+      context.lineWidth = 4;
+      for (let x = 25; x < world.width; x += 78) {
+        context.beginPath();
+        context.moveTo(x, 582);
+        context.lineTo(x + 16, 634);
+        context.stroke();
+      }
+      drawRock(158, 565, 1.15);
+      drawRock(817, 550, 1.35);
+      drawEnvironmentCrystalCluster(220, 180, 50, "#f1b34f", time);
+      drawEnvironmentCrystalCluster(780, 235, 44, "#b98cff", time);
+    } else if (level.environmentId === "iceWorld") {
+      drawBackdropPeak(110, 475, 270, 310, "#427e9e", "#a9eaff");
+      drawBackdropPeak(345, 460, 360, 370, "#316d91", "#d9f9ff");
+      drawBackdropPeak(640, 485, 330, 340, "#417e9f", "#b9edff");
+      drawBackdropPeak(900, 470, 300, 300, "#2c668b", "#d9f9ff");
+      context.fillStyle = "rgba(203, 246, 255, 0.22)";
+      context.beginPath();
+      context.ellipse(500, 585, 540, 95, 0, 0, Math.PI * 2);
+      context.fill();
+      drawEnvironmentCrystalCluster(96, 555, 62, "#85e9ff", time);
+      drawEnvironmentCrystalCluster(906, 552, 74, "#c8f7ff", time);
+    } else if (level.environmentId === "magicalForest") {
+      [55, 180, 820, 955].forEach((x, index) => {
+        const height = 235 + (index % 2) * 80;
+        context.fillStyle = "rgba(12, 48, 39, 0.8)";
+        context.fillRect(x, 175, 23, height);
+        context.fillStyle = index % 2 ? "#377759" : "#43825d";
+        context.beginPath();
+        context.arc(x + 11, 170, 72, 0, Math.PI * 2);
+        context.arc(x - 27, 204, 49, 0, Math.PI * 2);
+        context.arc(x + 48, 210, 54, 0, Math.PI * 2);
+        context.fill();
+      });
+      [140, 865].forEach((x) => {
+        context.fillStyle = "#e3c36f";
+        context.beginPath();
+        context.arc(x, 558, 8, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = "rgba(201, 255, 170, 0.35)";
+        context.beginPath();
+        context.ellipse(x, 566, 27, 8, 0, 0, Math.PI * 2);
+        context.fill();
+      });
+      drawEnvironmentCrystalCluster(110, 500, 54, "#78efb8", time);
+      drawEnvironmentCrystalCluster(890, 475, 64, "#b1f49a", time);
+    } else {
+      drawBackdropPeak(115, 490, 250, 380, "#303c72", "#8ddfff");
+      drawBackdropPeak(885, 490, 250, 380, "#303c72", "#8ddfff");
+      context.fillStyle = "rgba(16, 23, 58, 0.72)";
+      context.fillRect(365, 185, 270, 330);
+      context.fillRect(400, 145, 62, 370);
+      context.fillRect(538, 145, 62, 370);
+      [431, 569].forEach((x) => {
+        context.fillStyle = "#536ba0";
+        context.beginPath();
+        context.moveTo(x - 42, 150);
+        context.lineTo(x, 65);
+        context.lineTo(x + 42, 150);
+        context.closePath();
+        context.fill();
+        drawEnvironmentCrystalCluster(x, 233, 78, theme.glow, time);
+      });
+      context.fillStyle = "rgba(222, 243, 255, 0.16)";
+      context.fillRect(0, 555, world.width, 12);
+      drawEnvironmentCrystalCluster(120, 545, 65, "#bceeff", time);
+      drawEnvironmentCrystalCluster(880, 545, 65, "#ffeaa2", time);
+    }
+
+    const ground = context.createLinearGradient(0, 525, 0, world.height);
+    ground.addColorStop(0, "rgba(9, 20, 34, 0)");
+    ground.addColorStop(1, `${theme.ground}bb`);
+    context.fillStyle = ground;
+    context.fillRect(0, 500, world.width, 180);
+  }
+
+  function drawNewEnvironmentWorld(level, time) {
+    const theme = environmentThemes[level.environmentId];
+    drawEnvironmentBackground(level, time);
+    drawLevelObstacles(time);
+    crystalDefinitions.forEach((crystal) => drawCrystal(crystal, time));
+    drawCollectionEffects(time);
+    drawPlayer(time);
+
+    context.fillStyle = `${theme.accent}cc`;
+    context.font = "700 12px 'DM Sans', sans-serif";
+    context.textAlign = "center";
+    context.fillText(theme.label, 500, 638);
+    context.textAlign = "start";
+
+    const vignette = context.createRadialGradient(500, 335, 170, 500, 335, 630);
+    vignette.addColorStop(0, "rgba(8, 12, 26, 0)");
+    vignette.addColorStop(1, `${theme.sky}88`);
+    context.fillStyle = vignette;
+    context.fillRect(0, 0, world.width, world.height);
+  }
+
   function drawWorld(time) {
     const ctx = context;
     ctx.clearRect(0, 0, world.width, world.height);
+    const level = getCurrentLevel();
+    if (level.environmentId !== "valley") {
+      drawNewEnvironmentWorld(level, time);
+      return;
+    }
 
     const grass = ctx.createLinearGradient(0, 0, 900, 680);
     grass.addColorStop(0, "#729b55");
@@ -3023,6 +3363,9 @@
     state.selectedObjectName = "";
     saveProgress();
     renderGameState();
+    worldStatus.textContent = levels[number - 1].environmentId === "valley"
+      ? `Level ${number} · ${levels[number - 1].environment}: explore and collect nearby crystals`
+      : `${levels[number - 1].environment}: hidden crystals shimmer as you approach; golden halos mark bonus finds.`;
     drawWorld(state.lastTime);
     syncLevelChallengeTimer();
   }
@@ -3057,9 +3400,12 @@
     if (!startLevelRun()) return;
     const level = getCurrentLevel();
     settlementStatus.textContent = `Level ${level.number} started — collect ${level.target} crystals`;
+    const discoveryHint = level.environmentId === "valley"
+      ? ""
+      : " Hidden crystals appear as you explore; golden halos mark bonus finds.";
     worldStatus.textContent = state.levelRun.advancedChallenge.status === "expired"
       ? `${level.title}: bonus time has expired. Keep collecting nearby crystals to complete the level.`
-      : `${level.title}: move close to ${level.target} crystals, avoid obstacles, and collect them before the bonus timer ends`;
+      : `${level.title}: move close to ${level.target} crystals, avoid obstacles, and collect them before the bonus timer ends.${discoveryHint}`;
     handleAudioGesture();
   }
 
@@ -3155,10 +3501,22 @@
     const bounds = canvas.getBoundingClientRect();
     const x = ((event.clientX - bounds.left) / bounds.width) * world.width;
     const y = ((event.clientY - bounds.top) / bounds.height) * world.height;
-    return crystalDefinitions.find((crystal) =>
-      !state.levelRun.collectedCrystalIds.has(crystal.id) &&
-      Math.hypot(crystal.x - x, crystal.y - y) <= crystal.size * 1.5 + 8
-    );
+    let closestCrystal = null;
+    let closestDistance = Infinity;
+    crystalDefinitions.forEach((crystal) => {
+      if (
+        state.levelRun.collectedCrystalIds.has(crystal.id) ||
+        crystal.requiredLevel > state.currentLevel
+      ) return;
+      const position = getCrystalPosition(crystal);
+      if (!isHiddenCrystalRevealed(crystal, position)) return;
+      const distance = Math.hypot(position.x - x, position.y - y);
+      if (distance <= crystal.size * 1.5 + 8 && distance < closestDistance) {
+        closestCrystal = crystal;
+        closestDistance = distance;
+      }
+    });
+    return closestCrystal;
   }
 
   function updateCrystalSelection(event) {
@@ -3196,9 +3554,10 @@
       return;
     }
 
+    const position = getCrystalPosition(crystal);
     const pickupDistance = Math.hypot(
-      state.player.x - crystal.x,
-      state.player.y - crystal.y
+      state.player.x - position.x,
+      state.player.y - position.y
     );
     if (pickupDistance > playerRadius + crystal.size + 12) {
       worldStatus.textContent = `${crystal.name} is too far away. Move closer, then click it to collect.`;
@@ -3221,15 +3580,18 @@
     playSound("crystal", type);
     if (type.points >= 20) playSound("reward");
     state.collectionEffects.push({
-      x: crystal.x,
-      y: crystal.y,
+      x: position.x,
+      y: position.y,
       color: crystal.color,
       startedAt: performance.now()
     });
     saveProgress();
     renderGameState();
-    const bonusMessage = crystal.bonus ? ` (${type.rarity} bonus: +${crystal.bonus})` : "";
-    const message = `${crystal.name} collected! +${crystal.reward} points${bonusMessage}`;
+    const bonusMessage = [
+      crystal.bonus ? `${type.rarity} bonus: +${crystal.bonus}` : "",
+      crystal.specialBonus ? `special geode bonus: +${crystal.specialBonus}` : ""
+    ].filter(Boolean).join("; ");
+    const message = `${crystal.name} collected! +${crystal.reward} points${bonusMessage ? ` (${bonusMessage})` : ""}`;
     settlementStatus.textContent = message;
     worldStatus.textContent = message;
     checkChallengeProgress();

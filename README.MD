@@ -1,6 +1,6 @@
 # Mini Civilization
 
-Phase 11 of the G1123 Geode Pantograph browser game.
+Phase 12 of the G1123 Geode Pantograph browser game.
 
 ## Run locally
 
@@ -11,13 +11,17 @@ required.
 ## Gameplay
 
 Select any unlocked level and collect its crystal target to complete it. The
-game includes ten levels with gradually increasing targets and Easy, Normal,
-Medium, Hard, and Expert difficulties. Each level has a distinct timed crystal
-objective and a growing set of static barriers and moving hazards. Move with
-the arrow keys or WASD, navigate around obstacles, and click crystals only
-when the explorer is nearby. Completing the timed objective awards a level
-bonus; if time expires, the level remains playable and can still be
-completed normally. Replaying a level starts a fresh timed run.
+game now includes fifteen levels with gradually increasing targets and Easy,
+Normal, Medium, Hard, and Expert difficulties. Levels 11–15 introduce the
+Crystal Cave, Underground Mine, Ice Crystal World, Magical Forest, and Diamond
+Kingdom. Each new environment has its own background, crystal layout,
+decorations, and increasingly challenging barriers and moving hazards. Hidden
+crystals reveal as the explorer approaches; gold-halo crystals award extra
+points. Move with the arrow keys or WASD and collect crystals nearby.
+
+Each level has a timed crystal objective and bonus. If time expires, the level
+remains playable and can still be completed normally. Replaying a level starts
+a fresh timed run.
 
 Completing a level saves its completion and highest score, unlocks the next
 level, and offers Next Level and Replay Level actions. Crystal inventory,
