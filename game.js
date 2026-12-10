@@ -80,6 +80,15 @@
   const undoDrawingButton = document.querySelector("#undo-drawing-button");
   const redoDrawingButton = document.querySelector("#redo-drawing-button");
   const clearDrawingButton = document.querySelector("#clear-drawing-button");
+  const missionDate = document.querySelector("#mission-date");
+  const missionCompletionCount = document.querySelector("#mission-completion-count");
+  const missionTotalReward = document.querySelector("#mission-total-reward");
+  const dailyMissionList = document.querySelector("#daily-mission-list");
+  const missionNotification = document.querySelector("#mission-notification");
+  const achievementCount = document.querySelector("#achievement-count");
+  const achievementRewardTotal = document.querySelector("#achievement-reward-total");
+  const achievementList = document.querySelector("#achievement-list");
+  const rewardToastContainer = document.querySelector("#reward-toast-container");
   const musicToggle = document.querySelector("#music-toggle");
   const effectsToggle = document.querySelector("#effects-toggle");
   const musicToggleState = document.querySelector("#music-toggle-state");
@@ -219,6 +228,22 @@
       targets: [{ pattern: "geode", x: 0.5, y: 0.5, size: 300 }]
     }
   ];
+  const dailyMissionDefinitions = [
+    { id: "collect-five-crystals", title: "Crystal Collector", description: "Collect 5 crystals today.", metric: "crystals", target: 5, reward: 25 },
+    { id: "collect-ten-crystals", title: "Crystal Seeker", description: "Collect 10 crystals today.", metric: "crystals", target: 10, reward: 40 },
+    { id: "complete-two-puzzles", title: "Geode Puzzle Solver", description: "Complete 2 different geode puzzles today.", metric: "puzzles", target: 2, reward: 50 },
+    { id: "draw-three-patterns", title: "Pattern Practice", description: "Stamp 3 geometric patterns today.", metric: "patterns", target: 3, reward: 35 },
+    { id: "earn-one-hundred-points", title: "Daily Score", description: "Earn 100 gameplay points today.", metric: "points", target: 100, reward: 40 }
+  ];
+  const achievementDefinitions = [
+    { id: "first-crystal", title: "First Crystal", description: "Collect your first crystal.", icon: "✧", reward: 50 },
+    { id: "crystal-hunter", title: "Crystal Hunter", description: "Collect all 25 crystals.", icon: "◆", reward: 150 },
+    { id: "geode-master", title: "Geode Master", description: "Complete 10 puzzle attempts. Replays count.", icon: "◈", reward: 200 },
+    { id: "pattern-artist", title: "Pattern Artist", description: "Create 10 drawings or pattern stamps.", icon: "✿", reward: 150 },
+    { id: "score-champion", title: "Score Champion", description: "Earn 500 total game points.", icon: "★", reward: 250 },
+    { id: "level-explorer", title: "Level Explorer", description: "Unlock 5 levels.", icon: "⬡", reward: 150 },
+    { id: "mission-master", title: "Mission Master", description: "Complete 10 daily missions.", icon: "✓", reward: 200 }
+  ];
   const challengeStatuses = ["ready", "active", "success", "expired", "complete"];
   const crystalTypes = [
     { id: "ruby", name: "Ruby Crystal", description: "A vivid red gem from warm, iron-rich stone.", rarity: "Uncommon", points: 10, bonus: 2, color: "#ec5366" },
@@ -301,6 +326,20 @@
     puzzleProgress: {
       completedPuzzleIds: new Set(savedProgress.puzzleProgress.completedPuzzleIds),
       bestAccuracy: { ...savedProgress.puzzleProgress.bestAccuracy }
+    },
+    dailyMissionProgress: {
+      date: savedProgress.dailyMissionProgress.date,
+      values: { ...savedProgress.dailyMissionProgress.values },
+      completedMissionIds: new Set(savedProgress.dailyMissionProgress.completedMissionIds),
+      completedPuzzleIds: new Set(savedProgress.dailyMissionProgress.completedPuzzleIds)
+    },
+    dailyMissionNeedsSave: Boolean(savedProgress.dailyMissionNeedsSave),
+    achievementProgress: {
+      unlockedIds: new Set(savedProgress.achievementProgress.unlockedIds),
+      puzzlesCompleted: savedProgress.achievementProgress.puzzlesCompleted,
+      drawingsCreated: savedProgress.achievementProgress.drawingsCreated,
+      missionsCompleted: savedProgress.achievementProgress.missionsCompleted,
+      earnedBonusPoints: savedProgress.achievementProgress.earnedBonusPoints
     },
     studio: {
       mode: "puzzle",
@@ -578,6 +617,93 @@
     return normalized;
   }
 
+  function localDateKey(date = new Date()) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  function emptyDailyMissionProgress(date = localDateKey()) {
+    return {
+      date,
+      values: { crystals: 0, puzzles: 0, patterns: 0, points: 0 },
+      completedMissionIds: [],
+      completedPuzzleIds: []
+    };
+  }
+
+  function normalizeDailyMissionProgress(progress) {
+    const today = localDateKey();
+    if (!progress || typeof progress !== "object" || progress.date !== today) {
+      return emptyDailyMissionProgress(today);
+    }
+
+    const metrics = ["crystals", "puzzles", "patterns", "points"];
+    const validValues = progress.values && metrics.every((metric) =>
+      Number.isSafeInteger(progress.values[metric]) && progress.values[metric] >= 0
+    );
+    const validMissions = Array.isArray(progress.completedMissionIds) &&
+      progress.completedMissionIds.every((id) =>
+        dailyMissionDefinitions.some((mission) => mission.id === id)
+      );
+    const validPuzzleIds = Array.isArray(progress.completedPuzzleIds) &&
+      progress.completedPuzzleIds.every((id) =>
+        Number.isInteger(id) && puzzles.some((puzzle) => puzzle.id === id)
+      );
+    if (!validValues || !validMissions || !validPuzzleIds) {
+      console.warn("Ignoring invalid daily mission progress.");
+      return emptyDailyMissionProgress(today);
+    }
+
+    const values = {
+      crystals: Math.min(10, progress.values.crystals),
+      puzzles: 0,
+      patterns: Math.min(3, progress.values.patterns),
+      points: Math.min(100, progress.values.points)
+    };
+    const completedPuzzleIds = Array.from(new Set(progress.completedPuzzleIds));
+    values.puzzles = completedPuzzleIds.length;
+    const completedMissionIds = dailyMissionDefinitions
+      .filter((mission) => values[mission.metric] >= mission.target)
+      .map((mission) => mission.id);
+    return { date: today, values, completedMissionIds, completedPuzzleIds };
+  }
+
+  function defaultAchievementProgress(puzzleProgress) {
+    return {
+      unlockedIds: [],
+      puzzlesCompleted: puzzleProgress.completedPuzzleIds.length,
+      drawingsCreated: 0,
+      missionsCompleted: 0,
+      earnedBonusPoints: 0
+    };
+  }
+
+  function normalizeAchievementProgress(progress, puzzleProgress) {
+    if (!progress) return defaultAchievementProgress(puzzleProgress);
+    const valid =
+      typeof progress === "object" &&
+      Array.isArray(progress.unlockedIds) &&
+      progress.unlockedIds.every((id) =>
+        achievementDefinitions.some((achievement) => achievement.id === id)
+      ) &&
+      ["puzzlesCompleted", "drawingsCreated", "missionsCompleted", "earnedBonusPoints"]
+        .every((key) => Number.isSafeInteger(progress[key]) && progress[key] >= 0);
+    if (!valid) {
+      console.warn("Ignoring invalid achievement progress.");
+      return defaultAchievementProgress(puzzleProgress);
+    }
+
+    return {
+      unlockedIds: Array.from(new Set(progress.unlockedIds)),
+      puzzlesCompleted: Math.max(progress.puzzlesCompleted, puzzleProgress.completedPuzzleIds.length),
+      drawingsCreated: progress.drawingsCreated,
+      missionsCompleted: progress.missionsCompleted,
+      earnedBonusPoints: progress.earnedBonusPoints
+    };
+  }
+
   function defaultProgress() {
     return {
       currentLevel: 1,
@@ -587,6 +713,8 @@
       player: { ...initialPlayerPosition },
       levelProgress: createLegacyLevelProgress(1, 0, []),
       puzzleProgress: defaultPuzzleProgress(),
+      dailyMissionProgress: emptyDailyMissionProgress(),
+      achievementProgress: defaultAchievementProgress({ completedPuzzleIds: [] }),
       challenge: {
         currentIndex: 0,
         status: "ready",
@@ -666,6 +794,8 @@
       knownCrystalIds,
       collectedCrystalIds
     );
+    const puzzleProgress = normalizePuzzleProgress(saved.puzzleProgress);
+    const dailyMissionProgress = normalizeDailyMissionProgress(saved.dailyMissionProgress);
     const savedChallenge = saved.challenge || defaultProgress().challenge;
     const challenge = {
       currentIndex: savedChallenge.currentIndex,
@@ -689,7 +819,11 @@
       collectedCrystalIds,
       player: saved.player ? { x: saved.player.x, y: saved.player.y } : { ...initialPlayerPosition },
       levelProgress,
-      puzzleProgress: normalizePuzzleProgress(saved.puzzleProgress),
+      puzzleProgress,
+      dailyMissionProgress,
+      dailyMissionNeedsSave: !saved.dailyMissionProgress ||
+        saved.dailyMissionProgress.date !== dailyMissionProgress.date,
+      achievementProgress: normalizeAchievementProgress(saved.achievementProgress, puzzleProgress),
       challenge
     };
   }
@@ -720,6 +854,19 @@
         completedPuzzleIds: Array.from(state.puzzleProgress.completedPuzzleIds),
         bestAccuracy: state.puzzleProgress.bestAccuracy
       },
+      dailyMissionProgress: {
+        date: state.dailyMissionProgress.date,
+        values: state.dailyMissionProgress.values,
+        completedMissionIds: Array.from(state.dailyMissionProgress.completedMissionIds),
+        completedPuzzleIds: Array.from(state.dailyMissionProgress.completedPuzzleIds)
+      },
+      achievementProgress: {
+        unlockedIds: Array.from(state.achievementProgress.unlockedIds),
+        puzzlesCompleted: state.achievementProgress.puzzlesCompleted,
+        drawingsCreated: state.achievementProgress.drawingsCreated,
+        missionsCompleted: state.achievementProgress.missionsCompleted,
+        earnedBonusPoints: state.achievementProgress.earnedBonusPoints
+      },
       challenge: {
         currentIndex: state.challenge.currentIndex,
         status: state.challenge.status,
@@ -735,6 +882,230 @@
     } catch (error) {
       console.error("Could not save civilization progress.", error);
     }
+  }
+
+  function refreshDailyMissionDate() {
+    const today = localDateKey();
+    if (state.dailyMissionProgress.date === today) return false;
+    state.dailyMissionProgress = {
+      ...emptyDailyMissionProgress(today),
+      completedMissionIds: new Set(),
+      completedPuzzleIds: new Set()
+    };
+    missionNotification.textContent = "A fresh set of daily goals is ready.";
+    return true;
+  }
+
+  function showRewardToast(title, message, type) {
+    const toast = document.createElement("div");
+    toast.className = `reward-toast${type === "achievement" ? " achievement-toast" : ""}`;
+    const heading = document.createElement("strong");
+    heading.textContent = title;
+    const detail = document.createElement("span");
+    detail.textContent = message;
+    toast.append(heading, detail);
+    rewardToastContainer.prepend(toast);
+    window.setTimeout(() => toast.remove(), 7000);
+  }
+
+  function renderDailyMissions() {
+    const completedCount = state.dailyMissionProgress.completedMissionIds.size;
+    const earnedToday = dailyMissionDefinitions.reduce((total, mission) =>
+      total + (state.dailyMissionProgress.completedMissionIds.has(mission.id) ? mission.reward : 0), 0);
+    missionDate.textContent = `TODAY · ${new Date().toLocaleDateString(undefined, {
+      weekday: "short",
+      month: "short",
+      day: "numeric"
+    }).toUpperCase()}`;
+    missionCompletionCount.textContent = `${completedCount} / ${dailyMissionDefinitions.length} complete`;
+    missionTotalReward.textContent = `${earnedToday} bonus points earned today`;
+
+    dailyMissionList.replaceChildren(...dailyMissionDefinitions.map((mission) => {
+      const progress = Math.min(mission.target, state.dailyMissionProgress.values[mission.metric]);
+      const percentage = Math.round((progress / mission.target) * 100);
+      const completed = state.dailyMissionProgress.completedMissionIds.has(mission.id);
+      const item = document.createElement("li");
+      item.className = `mission-card${completed ? " completed" : ""}`;
+      const heading = document.createElement("div");
+      heading.className = "mission-card-heading";
+      const title = document.createElement("strong");
+      title.textContent = mission.title;
+      const status = document.createElement("span");
+      status.className = "mission-status";
+      status.textContent = completed ? "COMPLETE" : "IN PROGRESS";
+      heading.append(title, status);
+
+      const description = document.createElement("p");
+      description.className = "mission-description";
+      description.textContent = mission.description;
+
+      const track = document.createElement("div");
+      track.className = "mission-progress-track";
+      track.setAttribute("role", "progressbar");
+      track.setAttribute("aria-label", `${mission.title} completion`);
+      track.setAttribute("aria-valuemin", "0");
+      track.setAttribute("aria-valuemax", "100");
+      track.setAttribute("aria-valuenow", String(percentage));
+      const fill = document.createElement("span");
+      fill.className = "mission-progress-fill";
+      fill.style.width = `${percentage}%`;
+      track.append(fill);
+
+      const info = document.createElement("div");
+      info.className = "mission-progress-info";
+      const count = document.createElement("span");
+      count.textContent = `${progress} / ${mission.target} · ${percentage}%`;
+      const reward = document.createElement("strong");
+      reward.textContent = `+${mission.reward} pts`;
+      info.append(count, reward);
+      item.append(heading, description, track, info);
+      return item;
+    }));
+  }
+
+  function renderAchievements() {
+    achievementCount.textContent = `${state.achievementProgress.unlockedIds.size} / ${achievementDefinitions.length}`;
+    achievementRewardTotal.textContent = `${state.achievementProgress.earnedBonusPoints} pts`;
+    achievementList.replaceChildren(...achievementDefinitions.map((achievement) => {
+      const unlocked = state.achievementProgress.unlockedIds.has(achievement.id);
+      const item = document.createElement("li");
+      item.className = `achievement-card${unlocked ? " unlocked" : ""}`;
+      item.setAttribute("aria-label", `${achievement.title}, ${unlocked ? "unlocked" : "locked"}`);
+      const badge = document.createElement("span");
+      badge.className = "achievement-badge";
+      badge.setAttribute("aria-hidden", "true");
+      badge.textContent = unlocked ? achievement.icon : "🔒";
+      const copy = document.createElement("span");
+      copy.className = "achievement-copy";
+      const title = document.createElement("strong");
+      title.textContent = achievement.title;
+      const description = document.createElement("span");
+      description.textContent = achievement.description;
+      const reward = document.createElement("span");
+      reward.className = "achievement-reward";
+      reward.textContent = unlocked
+        ? `Earned +${achievement.reward} pts`
+        : `Locked · +${achievement.reward} pts`;
+      copy.append(title, description, reward);
+      item.append(badge, copy);
+      return item;
+    }));
+  }
+
+  function renderRewardDashboard() {
+    scoreValue.textContent = String(state.score);
+    challengeTotalScore.textContent = String(state.score);
+    renderDailyMissions();
+    renderAchievements();
+  }
+
+  function scheduleDailyMissionRollover() {
+    const now = new Date();
+    const nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    window.setTimeout(() => {
+      if (refreshDailyMissionDate()) {
+        missionNotification.textContent = "A fresh set of daily goals is ready.";
+        saveProgress();
+        renderDailyMissions();
+      }
+      scheduleDailyMissionRollover();
+    }, Math.max(1000, nextDay.getTime() - now.getTime() + 50));
+  }
+
+  function advanceDailyMission(metric, amount) {
+    if (refreshDailyMissionDate()) saveProgress();
+    const maximum = { crystals: 10, puzzles: puzzles.length, patterns: 3, points: 100 }[metric];
+    if (!maximum || amount <= 0) return;
+    state.dailyMissionProgress.values[metric] = Math.min(
+      maximum,
+      state.dailyMissionProgress.values[metric] + amount
+    );
+
+    let completedMission = false;
+    dailyMissionDefinitions.forEach((mission) => {
+      if (
+        mission.metric !== metric ||
+        state.dailyMissionProgress.values[metric] < mission.target ||
+        state.dailyMissionProgress.completedMissionIds.has(mission.id)
+      ) {
+        return;
+      }
+
+      state.dailyMissionProgress.completedMissionIds.add(mission.id);
+      state.achievementProgress.missionsCompleted += 1;
+      state.score += mission.reward;
+      completedMission = true;
+      missionNotification.textContent = `${mission.title} complete! +${mission.reward} bonus points.`;
+      showRewardToast("Daily mission complete!", `${mission.title} · +${mission.reward} points`, "mission");
+      playSound("reward");
+    });
+
+    if (completedMission) unlockEligibleAchievements();
+    renderDailyMissions();
+    if (completedMission) renderRewardDashboard();
+  }
+
+  function unlockEligibleAchievements(playSoundEffect = true) {
+    let unlockedAny = false;
+    let unlockedInPass = true;
+    while (unlockedInPass) {
+      unlockedInPass = false;
+      achievementDefinitions.forEach((achievement) => {
+        if (state.achievementProgress.unlockedIds.has(achievement.id)) return;
+        const eligible = {
+          "first-crystal": state.collectedCrystalIds.size >= 1,
+          "crystal-hunter": state.collectedCrystalIds.size >= crystalDefinitions.length,
+          "geode-master": state.achievementProgress.puzzlesCompleted >= 10,
+          "pattern-artist": state.achievementProgress.drawingsCreated >= 10,
+          "score-champion": state.score >= 500,
+          "level-explorer": state.levelProgress.unlockedLevel >= 5,
+          "mission-master": state.achievementProgress.missionsCompleted >= 10
+        }[achievement.id];
+        if (!eligible) return;
+
+        state.achievementProgress.unlockedIds.add(achievement.id);
+        state.achievementProgress.earnedBonusPoints += achievement.reward;
+        state.score += achievement.reward;
+        unlockedAny = true;
+        unlockedInPass = true;
+        showRewardToast(
+          `Achievement unlocked · ${achievement.title}`,
+          `${achievement.description} +${achievement.reward} bonus points`,
+          "achievement"
+        );
+        if (playSoundEffect) playSound("reward");
+      });
+    }
+
+    if (unlockedAny) renderRewardDashboard();
+    return unlockedAny;
+  }
+
+  function awardGameplayPoints(amount) {
+    if (!Number.isSafeInteger(amount) || amount <= 0) return;
+    state.score += amount;
+    advanceDailyMission("points", amount);
+    unlockEligibleAchievements();
+  }
+
+  function recordPuzzleCompletion(puzzleId) {
+    state.achievementProgress.puzzlesCompleted += 1;
+    if (refreshDailyMissionDate()) {
+      missionNotification.textContent = "A fresh set of daily goals is ready.";
+    }
+    if (!state.dailyMissionProgress.completedPuzzleIds.has(puzzleId)) {
+      state.dailyMissionProgress.completedPuzzleIds.add(puzzleId);
+      advanceDailyMission("puzzles", 1);
+    }
+    unlockEligibleAchievements();
+  }
+
+  function recordDrawingCreated(isPattern) {
+    state.achievementProgress.drawingsCreated += 1;
+    if (isPattern) advanceDailyMission("patterns", 1);
+    unlockEligibleAchievements();
+    saveProgress();
+    renderRewardDashboard();
   }
 
   function getCurrentLevel() {
@@ -843,6 +1214,7 @@
   }
 
   function renderGameState() {
+    const dailyMissionsReset = refreshDailyMissionDate();
     scoreValue.textContent = String(state.score);
     Object.entries(state.resources).forEach(([resource, amount]) => {
       resourceValues[resource].textContent = String(amount);
@@ -854,6 +1226,12 @@
     renderInventory();
     renderChallenge();
     renderStudio();
+    renderDailyMissions();
+    renderAchievements();
+    if (dailyMissionsReset || state.dailyMissionNeedsSave) {
+      state.dailyMissionNeedsSave = false;
+      saveProgress();
+    }
   }
 
   function renderPlayerStatus() {
@@ -1366,7 +1744,7 @@
     state.challenge.deadline = 0;
     state.challenge.completedChallengeIds.add(challenge.number);
     state.challenge.lastResultScore = challenge.bonus;
-    state.score += challenge.bonus;
+    awardGameplayPoints(challenge.bonus);
     state.challenge.status = challenge.number === challenges.length ? "complete" : "success";
     if (state.challenge.status === "complete") stopMusic();
     saveProgress();
@@ -2018,6 +2396,7 @@
     const unlockedNext = level.number < levels.length &&
       state.levelProgress.unlockedLevel === level.number;
     if (unlockedNext) state.levelProgress.unlockedLevel = level.number + 1;
+    unlockEligibleAchievements();
 
     playSound("level");
     levelNotification.hidden = false;
@@ -2108,7 +2487,9 @@
 
     state.levelRun.collectedCrystalIds.add(crystal.id);
     state.collectedCrystalIds.add(crystal.id);
-    state.score += crystal.reward;
+    awardGameplayPoints(crystal.reward);
+    advanceDailyMission("crystals", 1);
+    unlockEligibleAchievements();
     playSound("crystal", type);
     if (type.points >= 20) playSound("reward");
     state.collectionEffects.push({
@@ -2188,7 +2569,7 @@
     }));
   }
 
-  function addDrawingGroup(strokes) {
+  function addDrawingGroup(strokes, isPattern = false) {
     if (strokes.length === 0) return;
     const group = { strokes: [] };
     const hasReplicas = strokes.some((stroke) => stroke.tool !== "eraser");
@@ -2213,6 +2594,7 @@
     state.studio.redoGroups = [];
     updateDrawingHistoryButtons();
     drawStudioCanvas();
+    if (hasReplicas) recordDrawingCreated(isPattern);
   }
 
   function stampPattern(position) {
@@ -2226,7 +2608,7 @@
       size: state.studio.brushSize,
       tool: "pencil"
     }));
-    addDrawingGroup(strokes);
+    addDrawingGroup(strokes, true);
     state.studio.message = "Pattern stamped. Add more strokes or submit your puzzle.";
     puzzleMessage.textContent = state.studio.message;
   }
@@ -2360,7 +2742,7 @@
     if (!completed) {
       const bonus = accuracy >= 90 ? puzzle.accuracyBonus : 0;
       const reward = puzzle.points + bonus;
-      state.score += reward;
+      awardGameplayPoints(reward);
       state.puzzleProgress.completedPuzzleIds.add(puzzle.id);
       state.studio.message = `Puzzle complete! ${accuracy}% accuracy — +${puzzle.points} points${bonus ? ` and +${bonus} accuracy bonus` : ""}.`;
       settlementStatus.textContent = `${puzzle.title} complete — +${reward} points`;
@@ -2368,6 +2750,7 @@
     } else {
       state.studio.message = `Puzzle already completed. Best accuracy: ${state.puzzleProgress.bestAccuracy[puzzle.id]}%; no duplicate reward.`;
     }
+    recordPuzzleCompletion(puzzle.id);
     saveProgress();
     renderGameState();
   }
@@ -2502,7 +2885,9 @@
   }
   renderAudioPreferences();
   renderGameState();
+  if (unlockEligibleAchievements(false)) saveProgress();
   showRestoredProgress();
+  scheduleDailyMissionRollover();
   resizeCanvas();
   if (state.challenge.status === "active") {
     updateChallengeTimer();

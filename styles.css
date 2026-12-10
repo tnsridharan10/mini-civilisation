@@ -18,6 +18,48 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes reward-toast-reveal {
+  from { opacity: 0; transform: translateX(14px) scale(0.96); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+.progress-dashboard { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0 0 32px; }
+.progress-panel { min-width: 0; }
+.progress-panel .panel-heading h2 { font-family: "Manrope", sans-serif; font-size: 15px; }
+.mission-reset-label, .achievement-count { color: var(--lime); font-size: 8px; font-weight: 800; letter-spacing: 0.1em; }
+.dashboard-intro { margin: 8px 0 12px; color: #aab8a7; font-size: 9px; line-height: 1.5; }
+.mission-summary, .achievement-summary { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; background: rgba(8, 24, 19, 0.24); color: #b6c4b5; font-size: 8px; }
+.mission-summary span:first-child, .achievement-summary strong { color: #e2edc9; font-weight: 700; }
+.mission-list { display: grid; gap: 7px; margin: 10px 0; padding: 0; list-style: none; }
+.mission-card { padding: 10px; border: 1px solid rgba(200, 220, 187, 0.1); border-radius: 8px; background: rgba(8, 24, 19, 0.2); transition: border-color 180ms ease, background 180ms ease; }
+.mission-card.completed { border-color: rgba(195, 214, 106, 0.28); background: rgba(195, 214, 106, 0.06); }
+.mission-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.mission-card-heading strong { color: #e6ecdc; font-size: 9px; }
+.mission-status { flex: 0 0 auto; color: #91a092; font-size: 7px; font-weight: 800; letter-spacing: 0.07em; }
+.mission-card.completed .mission-status { color: var(--lime); }
+.mission-description { margin: 4px 0 8px; color: #9eac9f; font-size: 8px; line-height: 1.45; }
+.mission-progress-track { height: 5px; overflow: hidden; border-radius: 8px; background: rgba(234, 241, 220, 0.1); }
+.mission-progress-fill { height: 100%; display: block; border-radius: inherit; background: linear-gradient(90deg, #8ca75b, #d1e77d); transition: width 240ms ease; }
+.mission-progress-info { display: flex; justify-content: space-between; gap: 8px; margin-top: 5px; color: #99a898; font-size: 7px; }
+.mission-progress-info strong { color: #d7e89a; font-variant-numeric: tabular-nums; }
+.mission-notification { min-height: 22px; margin: 8px 0 0; color: #c8d993; font-size: 8px; line-height: 1.45; }
+.achievement-summary { margin-bottom: 10px; }
+.achievement-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin: 0; padding: 0; list-style: none; }
+.achievement-card { min-width: 0; min-height: 64px; display: grid; grid-template-columns: 31px minmax(0, 1fr); align-items: center; gap: 8px; padding: 8px; border: 1px solid rgba(200, 220, 187, 0.1); border-radius: 8px; background: rgba(8, 24, 19, 0.2); opacity: 0.66; transition: border-color 180ms ease, opacity 180ms ease, background 180ms ease; }
+.achievement-card.unlocked { border-color: rgba(195, 214, 106, 0.27); background: linear-gradient(115deg, rgba(195, 214, 106, 0.09), rgba(138, 106, 196, 0.06)); opacity: 1; }
+.achievement-badge { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid rgba(181, 165, 230, 0.2); border-radius: 50%; background: rgba(181, 165, 230, 0.08); color: #aab3a4; font-size: 13px; }
+.achievement-card.unlocked .achievement-badge { border-color: rgba(195, 214, 106, 0.4); background: radial-gradient(circle, rgba(195, 214, 106, 0.26), rgba(131, 182, 107, 0.1)); color: #e8efb7; box-shadow: 0 0 14px rgba(195, 214, 106, 0.15); }
+.achievement-copy { min-width: 0; display: grid; gap: 3px; }
+.achievement-copy strong { overflow: hidden; color: #d8e2d1; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.achievement-copy span { color: #93a295; font-size: 7px; line-height: 1.35; }
+.achievement-reward { color: #b9d375 !important; }
+.reward-toast-container { position: fixed; z-index: 20; right: 20px; bottom: 20px; width: min(340px, calc(100vw - 32px)); display: grid; gap: 8px; pointer-events: none; }
+.reward-toast { padding: 12px 14px; border: 1px solid rgba(195, 214, 106, 0.38); border-radius: 10px; background: rgba(19, 45, 35, 0.97); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.36); animation: reward-toast-reveal 260ms ease-out both; }
+.reward-toast.achievement-toast { border-color: rgba(190, 160, 255, 0.48); background: linear-gradient(120deg, rgba(35, 36, 57, 0.98), rgba(22, 49, 39, 0.98)); }
+.reward-toast strong { display: block; margin-bottom: 4px; color: #e7efcf; font-size: 9px; }
+.reward-toast.achievement-toast strong { color: #dacbff; }
+.reward-toast span { color: #afbea9; font-size: 8px; line-height: 1.45; }
+
 .studio-panel {
   margin: 0 0 32px;
   padding: 22px;
@@ -377,6 +419,7 @@ button { font: inherit; }
   .technology-panel { grid-column: 1 / -1; }
   .sidebar-right { grid-column: auto; grid-template-columns: 1fr; }
   .studio-panel { padding: 16px; }
+  .progress-dashboard { grid-template-columns: minmax(0, 1fr); }
   .studio-layout { grid-template-columns: minmax(0, 1fr); }
   .puzzle-list { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: none; }
   .drawing-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -395,6 +438,8 @@ button { font: inherit; }
   .sidebar-left { grid-template-columns: 1fr; }
   .level-panel, .technology-panel { grid-column: auto; }
   .studio-heading { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .achievement-list { grid-template-columns: minmax(0, 1fr); }
+  .reward-toast-container { right: 12px; bottom: 12px; }
   .studio-mode-switch { margin-top: 15px; }
   .studio-mode-button { flex: 1; }
   .tool-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -407,5 +452,5 @@ button { font: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
-  .challenge-timer.warning, .level-notification, .level-result { animation: none; }
+  .challenge-timer.warning, .level-notification, .level-result, .reward-toast { animation: none; }
 }

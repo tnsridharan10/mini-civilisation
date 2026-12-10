@@ -211,6 +211,37 @@
         </aside>
       </section>
 
+      <section class="progress-dashboard" aria-label="Daily missions and achievements">
+        <section class="panel progress-panel missions-panel" aria-labelledby="missions-heading">
+          <div class="panel-heading">
+            <h2 id="missions-heading">Daily Missions</h2>
+            <span class="mission-reset-label" id="mission-date">TODAY</span>
+          </div>
+          <p class="dashboard-intro">Complete today's geode goals for bonus points. Missions refresh at local midnight.</p>
+          <div class="mission-summary">
+            <span id="mission-completion-count">0 / 5 complete</span>
+            <span id="mission-total-reward">0 bonus points earned today</span>
+          </div>
+          <ol class="mission-list" id="daily-mission-list" aria-label="Today's daily missions"></ol>
+          <p class="mission-notification" id="mission-notification" aria-live="polite">Your daily goals are ready.</p>
+        </section>
+
+        <section class="panel progress-panel achievements-panel" aria-labelledby="achievements-heading">
+          <div class="panel-heading">
+            <h2 id="achievements-heading">Achievements</h2>
+            <span class="achievement-count" id="achievement-count">0 / 7</span>
+          </div>
+          <p class="dashboard-intro">Earn permanent badges and one-time score bonuses as your civilization grows.</p>
+          <div class="achievement-summary">
+            <span>Achievement bonuses</span>
+            <strong id="achievement-reward-total">0 pts</strong>
+          </div>
+          <ul class="achievement-list" id="achievement-list" aria-label="Achievement badges"></ul>
+        </section>
+      </section>
+
+      <div class="reward-toast-container" id="reward-toast-container" role="status" aria-live="polite" aria-label="Reward notifications"></div>
+
       <section class="studio-panel" aria-labelledby="studio-heading">
         <div class="studio-heading">
           <div>
@@ -311,7 +342,7 @@
       </section>
 
       <footer class="footer">
-        <span>MINI CIVILIZATION <span class="footer-separator">•</span> PHASE 8 GEODE STUDIO</span>
+        <span>MINI CIVILIZATION <span class="footer-separator">•</span> PHASE 9 GEODE PANTOGRAPH</span>
         <span>GROW AT YOUR OWN PACE <span aria-hidden="true">✦</span></span>
       </footer>
     </main>
