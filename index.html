@@ -26,9 +26,9 @@
         <aside class="sidebar sidebar-left" aria-label="Civilization overview">
           <div class="panel level-panel">
             <p class="eyebrow">YOUR JOURNEY</p>
-            <h1>LEVEL 1 <span>—</span><br>BEGINNER<br>CIVILIZATION</h1>
-            <div class="level-progress" aria-label="Level 1 of 5">
-              <span class="progress-fill"></span>
+            <h1 id="level-title">LEVEL 1 <span>—</span><br>BEGINNER<br>CIVILIZATION</h1>
+            <div class="level-progress" id="level-progress" aria-label="Level 1 of 5">
+              <span class="progress-fill" id="level-progress-fill"></span>
             </div>
             <p class="muted small-copy">A new beginning, full of possibility.</p>
           </div>
@@ -55,9 +55,9 @@
               <span class="subtle-icon" aria-hidden="true">◈</span>
             </div>
             <ul class="resource-list">
-              <li><span class="resource-name"><span class="resource-icon food" aria-hidden="true">✿</span> Food</span><strong>120</strong></li>
-              <li><span class="resource-name"><span class="resource-icon wood" aria-hidden="true">♧</span> Wood</span><strong>80</strong></li>
-              <li><span class="resource-name"><span class="resource-icon stone" aria-hidden="true">◆</span> Stone</span><strong>60</strong></li>
+              <li><span class="resource-name"><span class="resource-icon food" aria-hidden="true">✿</span> Food</span><strong id="food-value">120</strong></li>
+              <li><span class="resource-name"><span class="resource-icon wood" aria-hidden="true">♧</span> Wood</span><strong id="wood-value">80</strong></li>
+              <li><span class="resource-name"><span class="resource-icon stone" aria-hidden="true">◆</span> Stone</span><strong id="stone-value">60</strong></li>
             </ul>
             <p class="panel-footnote">Your stores are ready for the journey.</p>
           </div>
@@ -121,15 +121,9 @@
           <div class="panel levels-panel">
             <div class="panel-heading">
               <h2>Level path</h2>
-              <span class="level-count">01 <span>/</span> 05</span>
+              <span class="level-count" id="level-count">01 <span>/</span> 05</span>
             </div>
-            <ol class="level-list">
-              <li class="level-item current-level"><span class="level-node">1</span><span><strong>Beginner Civilization</strong><small>Available now</small></span><span class="level-state">NOW</span></li>
-              <li class="level-item locked-level"><span class="level-node">2</span><span><strong>Growing Settlement</strong><small>Complete Level 1 first</small></span><span class="level-lock" aria-label="Locked">⌑</span></li>
-              <li class="level-item locked-level"><span class="level-node">3</span><span><strong>Emerging Society</strong><small>Locked</small></span><span class="level-lock" aria-label="Locked">⌑</span></li>
-              <li class="level-item locked-level"><span class="level-node">4</span><span><strong>Thriving Civilization</strong><small>Locked</small></span><span class="level-lock" aria-label="Locked">⌑</span></li>
-              <li class="level-item locked-level"><span class="level-node">5</span><span><strong>Grand Civilization</strong><small>Locked</small></span><span class="level-lock" aria-label="Locked">⌑</span></li>
-            </ol>
+            <ol class="level-list" id="level-list" aria-label="Five-level progression"></ol>
           </div>
           <p class="phase-note"><span aria-hidden="true">✧</span> More of your story is yet to unfold.</p>
         </aside>

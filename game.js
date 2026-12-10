@@ -6,10 +6,37 @@
   const restartButton = document.querySelector("#restart-button");
   const settlementStatus = document.querySelector("#settlement-status span:last-child");
   const worldStatus = document.querySelector("#world-status");
+  const levelTitle = document.querySelector("#level-title");
+  const levelList = document.querySelector("#level-list");
+  const scoreValue = document.querySelector("#score-value");
+  const currentLevelLabel = document.querySelector(".live-indicator");
+  const levelProgress = document.querySelector("#level-progress");
+  const levelProgressFill = document.querySelector("#level-progress-fill");
+  const levelCount = document.querySelector("#level-count");
+  const resourceValues = {
+    food: document.querySelector("#food-value"),
+    wood: document.querySelector("#wood-value"),
+    stone: document.querySelector("#stone-value")
+  };
   const context = canvas.getContext("2d");
 
   const world = { width: 1000, height: 680 };
-  const state = { started: false, animationFrame: 0, lastTime: 0 };
+  const initialResources = { food: 120, wood: 80, stone: 60 };
+  const levels = [
+    { number: 1, title: "Beginner Civilization", lockedText: "Available now" },
+    { number: 2, title: "Growing Settlement", lockedText: "Complete Level 1 first" },
+    { number: 3, title: "Emerging Society", lockedText: "Locked" },
+    { number: 4, title: "Thriving Civilization", lockedText: "Locked" },
+    { number: 5, title: "Grand Civilization", lockedText: "Locked" }
+  ];
+  const state = {
+    started: false,
+    currentLevel: 1,
+    score: 0,
+    resources: { ...initialResources },
+    animationFrame: 0,
+    lastTime: 0
+  };
   const trees = [
     [86, 112, 1.05], [166, 209, 0.8], [244, 110, 0.75], [348, 170, 0.82],
     [845, 111, 1.03], [918, 224, 0.86], [778, 206, 0.75], [911, 431, 1.02],
@@ -22,6 +49,80 @@
     [833, 385, "#e8d18c"], [773, 276, "#f4e8b7"], [605, 538, "#e7d18d"],
     [489, 139, "#e9d596"], [400, 424, "#f3e7ae"], [565, 441, "#f3d986"]
   ];
+
+  function renderLevelTitle() {
+    const level = levels.find((entry) => entry.number === state.currentLevel);
+    if (!level) return;
+
+    const titleWords = level.title.toUpperCase().split(" ");
+    const dash = document.createElement("span");
+    dash.textContent = "—";
+    levelTitle.replaceChildren(
+      document.createTextNode(`LEVEL ${level.number} `),
+      dash,
+      document.createElement("br"),
+      document.createTextNode(titleWords[0]),
+      document.createElement("br"),
+      document.createTextNode(titleWords.slice(1).join(" "))
+    );
+    currentLevelLabel.textContent = `●  LEVEL ${level.number}`;
+    levelProgress.setAttribute("aria-label", `Level ${level.number} of ${levels.length}`);
+    levelProgressFill.style.width = `${(state.currentLevel / levels.length) * 100}%`;
+    const separator = document.createElement("span");
+    separator.textContent = "/";
+    levelCount.replaceChildren(
+      document.createTextNode(String(state.currentLevel).padStart(2, "0") + " "),
+      separator,
+      document.createTextNode(` ${String(levels.length).padStart(2, "0")}`)
+    );
+  }
+
+  function renderLevelPath() {
+    const items = levels.map((level) => {
+      const isCurrent = level.number === state.currentLevel;
+      const isCompleted = level.number < state.currentLevel;
+      const item = document.createElement("li");
+      item.className = `level-item${isCurrent ? " current-level" : ""}${isCompleted ? " completed-level" : ""}${!isCurrent && !isCompleted ? " locked-level" : ""}`;
+
+      const node = document.createElement("span");
+      node.className = "level-node";
+      node.textContent = String(level.number);
+
+      const details = document.createElement("span");
+      const title = document.createElement("strong");
+      title.textContent = level.title;
+      const description = document.createElement("small");
+      description.textContent = isCurrent ? "Available now" : isCompleted ? "Completed" : level.lockedText;
+      details.append(title, description);
+
+      const status = document.createElement("span");
+      if (isCurrent) {
+        status.className = "level-state";
+        status.textContent = "NOW";
+      } else if (isCompleted) {
+        status.className = "level-state";
+        status.textContent = "DONE";
+      } else {
+        status.className = "level-lock";
+        status.setAttribute("aria-label", "Locked");
+        status.textContent = "⌑";
+      }
+
+      item.append(node, details, status);
+      return item;
+    });
+
+    levelList.replaceChildren(...items);
+  }
+
+  function renderGameState() {
+    scoreValue.textContent = String(state.score);
+    Object.entries(state.resources).forEach(([resource, amount]) => {
+      resourceValues[resource].textContent = String(amount);
+    });
+    renderLevelTitle();
+    renderLevelPath();
+  }
 
   function resizeCanvas() {
     const bounds = canvas.getBoundingClientRect();
@@ -226,12 +327,16 @@
   function restartGame() {
     state.started = false;
     window.cancelAnimationFrame(state.animationFrame);
+    state.currentLevel = 1;
+    state.score = 0;
+    state.resources = { ...initialResources };
     startButton.innerHTML = '<span aria-hidden="true">▶</span> Start Game';
     startButton.disabled = false;
     startButton.removeAttribute("aria-label");
     settlementStatus.textContent = "Awaiting your first move";
     worldStatus.textContent = "A quiet valley awaits";
     state.lastTime = 0;
+    renderGameState();
     drawWorld(0);
   }
 
@@ -242,5 +347,6 @@
   if ("ResizeObserver" in window) {
     new ResizeObserver(resizeCanvas).observe(canvas);
   }
+  renderGameState();
   resizeCanvas();
 })();
