@@ -89,6 +89,58 @@
   const achievementRewardTotal = document.querySelector("#achievement-reward-total");
   const achievementList = document.querySelector("#achievement-list");
   const rewardToastContainer = document.querySelector("#reward-toast-container");
+  const profileAvatar = document.querySelector("#profile-avatar");
+  const playerNameInput = document.querySelector("#player-name-input");
+  const avatarPicker = document.querySelector("#avatar-picker");
+  const profileSaveStatus = document.querySelector("#profile-save-status");
+  const profileCurrentLevel = document.querySelector("#profile-current-level");
+  const profileTotalScore = document.querySelector("#profile-total-score");
+  const profileCrystalCount = document.querySelector("#profile-crystal-count");
+  const profileMissionCount = document.querySelector("#profile-mission-count");
+  const profileAchievementCount = document.querySelector("#profile-achievement-count");
+  const profilePuzzleCount = document.querySelector("#profile-puzzle-count");
+  const profileResetButton = document.querySelector("#profile-reset-button");
+  const levelPerformanceList = document.querySelector("#level-performance-list");
+  const crystalRecordList = document.querySelector("#crystal-record-list");
+  const scoreChartLine = document.querySelector("#score-chart-line");
+  const scoreChartElement = document.querySelector("#score-chart");
+  const scoreChartCurrent = document.querySelector("#score-chart-current");
+  const scoreChartCaption = document.querySelector("#score-chart-caption");
+  const statisticElements = {
+    gamesPlayed: document.querySelector("#stat-games-played"),
+    levelsCompleted: document.querySelector("#stat-levels-completed"),
+    totalCrystals: document.querySelector("#stat-total-crystals"),
+    totalPoints: document.querySelector("#stat-total-points"),
+    puzzlesCompleted: document.querySelector("#stat-puzzles-completed"),
+    drawingsCreated: document.querySelector("#stat-drawings-created"),
+    missionsCompleted: document.querySelector("#stat-missions-completed"),
+    achievementsUnlocked: document.querySelector("#stat-achievements-unlocked"),
+    highestScore: document.querySelector("#stat-highest-score"),
+    bestLevel: document.querySelector("#stat-best-level"),
+    playingTime: document.querySelector("#stat-playing-time")
+  };
+  const progressChartElements = {
+    crystals: {
+      track: document.querySelector("#chart-crystals-progress"),
+      fill: document.querySelector("#chart-crystals-fill"),
+      label: document.querySelector("#chart-crystals-label")
+    },
+    levels: {
+      track: document.querySelector("#chart-levels-progress"),
+      fill: document.querySelector("#chart-levels-fill"),
+      label: document.querySelector("#chart-levels-label")
+    },
+    missions: {
+      track: document.querySelector("#chart-missions-progress"),
+      fill: document.querySelector("#chart-missions-fill"),
+      label: document.querySelector("#chart-missions-label")
+    },
+    achievements: {
+      track: document.querySelector("#chart-achievements-progress"),
+      fill: document.querySelector("#chart-achievements-fill"),
+      label: document.querySelector("#chart-achievements-label")
+    }
+  };
   const musicToggle = document.querySelector("#music-toggle");
   const effectsToggle = document.querySelector("#effects-toggle");
   const musicToggleState = document.querySelector("#music-toggle-state");
@@ -244,6 +296,16 @@
     { id: "level-explorer", title: "Level Explorer", description: "Unlock 5 levels.", icon: "⬡", reward: 150 },
     { id: "mission-master", title: "Mission Master", description: "Complete 10 daily missions.", icon: "✓", reward: 200 }
   ];
+  const profileAvatars = [
+    { id: "amethyst", label: "Amethyst", glyph: "◆", color: "#b78cff" },
+    { id: "moonstone", label: "Moonstone", glyph: "☾", color: "#b9e5e8" },
+    { id: "citrine", label: "Citrine", glyph: "✦", color: "#f4ce69" },
+    { id: "rose-quartz", label: "Rose Quartz", glyph: "✿", color: "#f08cbd" },
+    { id: "aquamarine", label: "Aquamarine", glyph: "◈", color: "#67d6d1" },
+    { id: "emerald", label: "Emerald", glyph: "❋", color: "#83b66b" },
+    { id: "ruby", label: "Ruby", glyph: "♥", color: "#ec5366" },
+    { id: "star", label: "Star", glyph: "★", color: "#d9c2ff" }
+  ];
   const challengeStatuses = ["ready", "active", "success", "expired", "complete"];
   const crystalTypes = [
     { id: "ruby", name: "Ruby Crystal", description: "A vivid red gem from warm, iron-rich stone.", rarity: "Uncommon", points: 10, bonus: 2, color: "#ec5366" },
@@ -341,6 +403,16 @@
       missionsCompleted: savedProgress.achievementProgress.missionsCompleted,
       earnedBonusPoints: savedProgress.achievementProgress.earnedBonusPoints
     },
+    playerProfile: { ...savedProgress.playerProfile },
+    gameStatistics: {
+      gamesPlayed: savedProgress.gameStatistics.gamesPlayed,
+      totalCrystalFinds: savedProgress.gameStatistics.totalCrystalFinds,
+      totalPlayingMs: savedProgress.gameStatistics.totalPlayingMs,
+      highestScore: savedProgress.gameStatistics.highestScore,
+      scoreHistory: savedProgress.gameStatistics.scoreHistory.map((entry) => ({ ...entry })),
+      crystalCollectionRecords: savedProgress.gameStatistics.crystalCollectionRecords.map((entry) => ({ ...entry }))
+    },
+    profileNeedsSave: Boolean(savedProgress.profileNeedsSave),
     studio: {
       mode: "puzzle",
       currentPuzzleId: 1,
@@ -395,6 +467,7 @@
   let musicNoteIndex = 0;
   let lastFootstepAt = 0;
   let audioUnavailable = false;
+  let activePlayStartedAt = document.visibilityState === "visible" ? Date.now() : 0;
   let warningPlayed = savedProgress.challenge.status === "active" &&
     Math.ceil((savedProgress.challenge.deadline - Date.now()) / 1000) <= 30;
   const trees = [
@@ -704,6 +777,96 @@
     };
   }
 
+  function defaultPlayerProfile() {
+    return { username: "Explorer", avatarId: "amethyst" };
+  }
+
+  function normalizePlayerProfile(profile) {
+    if (!profile || typeof profile !== "object") return defaultPlayerProfile();
+    const username = typeof profile.username === "string"
+      ? profile.username.trim().slice(0, 24)
+      : "";
+    const avatar = profileAvatars.find((option) => option.id === profile.avatarId);
+    return {
+      username: username || "Explorer",
+      avatarId: avatar ? avatar.id : "amethyst"
+    };
+  }
+
+  function countSavedRuns(levelProgress) {
+    const runCount = Object.values(levelProgress.runs).reduce(
+      (total, run) => total + run.runNumber,
+      0
+    );
+    return Math.max(runCount, levelProgress.completedLevelIds.length);
+  }
+
+  function defaultGameStatistics(saved, levelProgress, collectedCrystalIds) {
+    const collectedInRuns = Object.values(levelProgress.runs).reduce(
+      (total, run) => total + run.collectedCrystalIds.length,
+      0
+    );
+    return {
+      gamesPlayed: countSavedRuns(levelProgress),
+      totalCrystalFinds: Math.max(collectedCrystalIds.length, collectedInRuns),
+      totalPlayingMs: 0,
+      highestScore: saved.score,
+      scoreHistory: [{ date: localDateKey(), score: saved.score }],
+      crystalCollectionRecords: collectedCrystalIds.slice(-20).map((id) => ({ id, date: "" }))
+    };
+  }
+
+  function normalizeGameStatistics(progress, saved, levelProgress, knownCrystalIds, collectedCrystalIds) {
+    if (!progress) return defaultGameStatistics(saved, levelProgress, collectedCrystalIds);
+    const validScoreHistory = Array.isArray(progress.scoreHistory) &&
+      progress.scoreHistory.every((entry) =>
+        entry &&
+        typeof entry.date === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/.test(entry.date) &&
+        Number.isSafeInteger(entry.score) &&
+        entry.score >= 0
+      );
+    const validCrystalRecords = Array.isArray(progress.crystalCollectionRecords) &&
+      progress.crystalCollectionRecords.every((entry) =>
+        entry &&
+        knownCrystalIds.has(entry.id) &&
+        typeof entry.date === "string" &&
+        (entry.date === "" || /^\d{4}-\d{2}-\d{2}$/.test(entry.date))
+      );
+    const valid =
+      typeof progress === "object" &&
+      Number.isSafeInteger(progress.gamesPlayed) &&
+      progress.gamesPlayed >= 0 &&
+      Number.isSafeInteger(progress.totalCrystalFinds) &&
+      progress.totalCrystalFinds >= 0 &&
+      Number.isSafeInteger(progress.totalPlayingMs) &&
+      progress.totalPlayingMs >= 0 &&
+      Number.isSafeInteger(progress.highestScore) &&
+      progress.highestScore >= 0 &&
+      validScoreHistory &&
+      validCrystalRecords;
+    if (!valid) {
+      console.warn("Ignoring invalid player statistics.");
+      return defaultGameStatistics(saved, levelProgress, collectedCrystalIds);
+    }
+
+    return {
+      gamesPlayed: Math.max(progress.gamesPlayed, countSavedRuns(levelProgress)),
+      totalCrystalFinds: Math.max(
+        progress.totalCrystalFinds,
+        collectedCrystalIds.length,
+        Object.values(levelProgress.runs).reduce(
+          (total, run) => total + run.collectedCrystalIds.length,
+          0
+        )
+      ),
+      totalPlayingMs: progress.totalPlayingMs,
+      highestScore: Math.max(progress.highestScore, saved.score),
+      scoreHistory: progress.scoreHistory,
+      crystalCollectionRecords: progress.crystalCollectionRecords.slice(-20)
+    };
+  }
+
   function defaultProgress() {
     return {
       currentLevel: 1,
@@ -715,6 +878,15 @@
       puzzleProgress: defaultPuzzleProgress(),
       dailyMissionProgress: emptyDailyMissionProgress(),
       achievementProgress: defaultAchievementProgress({ completedPuzzleIds: [] }),
+      playerProfile: defaultPlayerProfile(),
+      gameStatistics: {
+        gamesPlayed: 0,
+        totalCrystalFinds: 0,
+        totalPlayingMs: 0,
+        highestScore: 0,
+        scoreHistory: [{ date: localDateKey(), score: 0 }],
+        crystalCollectionRecords: []
+      },
       challenge: {
         currentIndex: 0,
         status: "ready",
@@ -796,6 +968,14 @@
     );
     const puzzleProgress = normalizePuzzleProgress(saved.puzzleProgress);
     const dailyMissionProgress = normalizeDailyMissionProgress(saved.dailyMissionProgress);
+    const playerProfile = normalizePlayerProfile(saved.playerProfile);
+    const gameStatistics = normalizeGameStatistics(
+      saved.gameStatistics,
+      saved,
+      levelProgress,
+      knownCrystalIds,
+      collectedCrystalIds
+    );
     const savedChallenge = saved.challenge || defaultProgress().challenge;
     const challenge = {
       currentIndex: savedChallenge.currentIndex,
@@ -824,11 +1004,27 @@
       dailyMissionNeedsSave: !saved.dailyMissionProgress ||
         saved.dailyMissionProgress.date !== dailyMissionProgress.date,
       achievementProgress: normalizeAchievementProgress(saved.achievementProgress, puzzleProgress),
+      playerProfile,
+      gameStatistics,
+      profileNeedsSave: !saved.playerProfile || !saved.gameStatistics,
       challenge
     };
   }
 
+  function recordScoreProgress() {
+    const today = localDateKey();
+    const history = state.gameStatistics.scoreHistory;
+    const latest = history[history.length - 1];
+    if (latest && latest.date === today) {
+      latest.score = Math.max(latest.score, state.score);
+    } else {
+      history.push({ date: today, score: state.score });
+    }
+    state.gameStatistics.highestScore = Math.max(state.gameStatistics.highestScore, state.score);
+  }
+
   function saveProgress() {
+    recordScoreProgress();
     const progress = {
       currentLevel: state.currentLevel,
       score: state.score,
@@ -867,6 +1063,15 @@
         missionsCompleted: state.achievementProgress.missionsCompleted,
         earnedBonusPoints: state.achievementProgress.earnedBonusPoints
       },
+      playerProfile: { ...state.playerProfile },
+      gameStatistics: {
+        gamesPlayed: state.gameStatistics.gamesPlayed,
+        totalCrystalFinds: state.gameStatistics.totalCrystalFinds,
+        totalPlayingMs: state.gameStatistics.totalPlayingMs,
+        highestScore: state.gameStatistics.highestScore,
+        scoreHistory: state.gameStatistics.scoreHistory,
+        crystalCollectionRecords: state.gameStatistics.crystalCollectionRecords
+      },
       challenge: {
         currentIndex: state.challenge.currentIndex,
         status: state.challenge.status,
@@ -879,6 +1084,7 @@
     try {
       window.localStorage.setItem(saveKey, JSON.stringify(progress));
       state.progressNeedsSave = false;
+      state.profileNeedsSave = false;
     } catch (error) {
       console.error("Could not save civilization progress.", error);
     }
@@ -992,11 +1198,196 @@
     }));
   }
 
+  function formatPlayingTime(milliseconds) {
+    const totalMinutes = Math.floor(milliseconds / 60000);
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+  }
+
+  function currentPlayingTime() {
+    const activeTime = activePlayStartedAt
+      ? Math.max(0, Date.now() - activePlayStartedAt)
+      : 0;
+    return state.gameStatistics.totalPlayingMs + activeTime;
+  }
+
+  function renderScoreChart() {
+    const history = state.gameStatistics.scoreHistory.slice(-30).map((entry) => ({ ...entry }));
+    const today = localDateKey();
+    const latest = history[history.length - 1];
+    if (latest && latest.date === today) {
+      latest.score = Math.max(latest.score, state.score);
+    } else {
+      history.push({ date: today, score: state.score });
+    }
+
+    const scores = history.map((entry) => entry.score);
+    const minimum = Math.min(0, ...scores);
+    const maximum = Math.max(1, ...scores);
+    const points = history.map((entry, index) => {
+      const x = history.length === 1 ? 18 : 18 + (index / (history.length - 1)) * 284;
+      const y = 68 - ((entry.score - minimum) / (maximum - minimum)) * 48;
+      return `${x},${y}`;
+    });
+    if (points.length === 1) points.push(`302,${points[0].split(",")[1]}`);
+    scoreChartLine.setAttribute("points", points.join(" "));
+    scoreChartCurrent.textContent = `${state.score} pts`;
+    scoreChartCaption.textContent = `${history.length} daily score record${history.length === 1 ? "" : "s"} · best ${state.gameStatistics.highestScore}`;
+    scoreChartElement.setAttribute(
+      "aria-label",
+      `Score history across ${history.length} daily records. Current total: ${state.score} points.`
+    );
+  }
+
+  function updateProgressChart(chart, value, maximum) {
+    const progress = Math.max(0, Math.min(maximum, value));
+    const percentage = maximum > 0 ? Math.round((progress / maximum) * 100) : 0;
+    chart.track.setAttribute("aria-valuemax", String(maximum));
+    chart.track.setAttribute("aria-valuenow", String(progress));
+    chart.fill.style.width = `${percentage}%`;
+    chart.label.textContent = `${progress} / ${maximum}`;
+  }
+
+  function renderLevelPerformance() {
+    levelPerformanceList.replaceChildren(...levels.map((level) => {
+      const run = state.levelProgress.runs.get(level.number);
+      const completed = state.levelProgress.completedLevelIds.has(level.number);
+      const item = document.createElement("li");
+      item.className = "level-performance-row";
+      const name = document.createElement("span");
+      name.className = "record-name";
+      name.textContent = `Level ${level.number} · ${level.title}`;
+      const best = document.createElement("span");
+      best.className = "record-value";
+      best.textContent = `Best ${state.levelProgress.highScores[level.number] || 0}`;
+      const attempts = document.createElement("span");
+      attempts.className = "record-attempts";
+      attempts.textContent = `${run ? run.runNumber : 0} run${run && run.runNumber === 1 ? "" : "s"}${completed ? " · complete" : ""}`;
+      item.append(name, best, attempts);
+      return item;
+    }));
+  }
+
+  function renderCrystalRecords() {
+    const records = state.gameStatistics.crystalCollectionRecords.slice(-10).reverse();
+    if (records.length === 0) {
+      const empty = document.createElement("li");
+      empty.className = "crystal-record-row";
+      empty.textContent = "Your crystal discoveries will appear here.";
+      crystalRecordList.replaceChildren(empty);
+      return;
+    }
+
+    crystalRecordList.replaceChildren(...records.map((record) => {
+      const crystal = crystalDefinitionsById.get(record.id);
+      const item = document.createElement("li");
+      item.className = "crystal-record-row";
+      const glyph = document.createElement("span");
+      glyph.className = "crystal-record-glyph";
+      glyph.setAttribute("aria-hidden", "true");
+      glyph.textContent = "✧";
+      const name = document.createElement("span");
+      name.className = "record-name";
+      name.textContent = crystal ? crystal.name : "Crystal";
+      const date = document.createElement("span");
+      date.className = "record-value";
+      date.textContent = record.date
+        ? new Date(`${record.date}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" })
+        : "Earlier";
+      item.append(glyph, name, date);
+      return item;
+    }));
+  }
+
+  function renderAvatarPicker() {
+    avatarPicker.replaceChildren(...profileAvatars.map((avatar) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "avatar-choice";
+      button.dataset.avatar = avatar.id;
+      button.setAttribute("aria-label", `${avatar.label} avatar`);
+      button.setAttribute("aria-pressed", String(avatar.id === state.playerProfile.avatarId));
+      button.textContent = avatar.glyph;
+      button.style.color = avatar.color;
+      return button;
+    }));
+  }
+
+  function renderPlayerDashboard() {
+    const avatar = profileAvatars.find((option) => option.id === state.playerProfile.avatarId) ||
+      profileAvatars[0];
+    profileAvatar.textContent = avatar.glyph;
+    profileAvatar.style.color = avatar.color;
+    profileAvatar.style.borderColor = avatar.color;
+    profileAvatar.style.background = `radial-gradient(circle, ${avatar.color}35, rgba(31, 52, 45, 0.8))`;
+    profileAvatar.setAttribute("aria-label", `${state.playerProfile.username}'s ${avatar.label} avatar`);
+    if (playerNameInput.value !== state.playerProfile.username) {
+      playerNameInput.value = state.playerProfile.username;
+    }
+    avatarPicker.querySelectorAll("button[data-avatar]").forEach((button) => {
+      const selected = button.dataset.avatar === state.playerProfile.avatarId;
+      button.setAttribute("aria-pressed", String(selected));
+      button.classList.toggle("selected", selected);
+    });
+    profileSaveStatus.textContent = "Profile saved automatically";
+
+    profileCurrentLevel.textContent = `Level ${state.currentLevel}`;
+    profileTotalScore.textContent = String(state.score);
+    profileCrystalCount.textContent = `${state.collectedCrystalIds.size} / ${crystalDefinitions.length}`;
+    profileMissionCount.textContent = String(state.achievementProgress.missionsCompleted);
+    profileAchievementCount.textContent = `${state.achievementProgress.unlockedIds.size} / ${achievementDefinitions.length}`;
+    profilePuzzleCount.textContent = String(state.achievementProgress.puzzlesCompleted);
+
+    const completedLevels = state.levelProgress.completedLevelIds.size;
+    const bestLevel = Array.from(state.levelProgress.completedLevelIds).reduce(
+      (highest, number) => Math.max(highest, number),
+      0
+    );
+    statisticElements.gamesPlayed.textContent = String(state.gameStatistics.gamesPlayed);
+    statisticElements.levelsCompleted.textContent = `${completedLevels} / ${levels.length}`;
+    statisticElements.totalCrystals.textContent = String(state.gameStatistics.totalCrystalFinds);
+    statisticElements.totalPoints.textContent = String(state.score);
+    statisticElements.puzzlesCompleted.textContent = String(state.achievementProgress.puzzlesCompleted);
+    statisticElements.drawingsCreated.textContent = String(state.achievementProgress.drawingsCreated);
+    statisticElements.missionsCompleted.textContent = String(state.achievementProgress.missionsCompleted);
+    statisticElements.achievementsUnlocked.textContent = `${state.achievementProgress.unlockedIds.size} / ${achievementDefinitions.length}`;
+    statisticElements.highestScore.textContent = String(state.gameStatistics.highestScore);
+    statisticElements.bestLevel.textContent = bestLevel ? `Level ${bestLevel}` : "None";
+    statisticElements.playingTime.textContent = formatPlayingTime(currentPlayingTime());
+
+    updateProgressChart(progressChartElements.crystals, state.collectedCrystalIds.size, crystalDefinitions.length);
+    updateProgressChart(progressChartElements.levels, completedLevels, levels.length);
+    updateProgressChart(
+      progressChartElements.missions,
+      state.dailyMissionProgress.completedMissionIds.size,
+      dailyMissionDefinitions.length
+    );
+    updateProgressChart(
+      progressChartElements.achievements,
+      state.achievementProgress.unlockedIds.size,
+      achievementDefinitions.length
+    );
+    renderScoreChart();
+    renderLevelPerformance();
+    renderCrystalRecords();
+  }
+
+  function flushPlayingTime(pause = false) {
+    if (activePlayStartedAt) {
+      state.gameStatistics.totalPlayingMs += Math.max(0, Date.now() - activePlayStartedAt);
+      activePlayStartedAt = pause ? 0 : Date.now();
+      saveProgress();
+    }
+    renderPlayerDashboard();
+  }
+
   function renderRewardDashboard() {
     scoreValue.textContent = String(state.score);
     challengeTotalScore.textContent = String(state.score);
     renderDailyMissions();
     renderAchievements();
+    renderPlayerDashboard();
   }
 
   function scheduleDailyMissionRollover() {
@@ -1228,8 +1619,10 @@
     renderStudio();
     renderDailyMissions();
     renderAchievements();
-    if (dailyMissionsReset || state.dailyMissionNeedsSave) {
+    renderPlayerDashboard();
+    if (dailyMissionsReset || state.dailyMissionNeedsSave || state.profileNeedsSave) {
       state.dailyMissionNeedsSave = false;
+      state.profileNeedsSave = false;
       saveProgress();
     }
   }
@@ -2358,6 +2751,7 @@
     if (state.levelRun.status === "complete") return false;
     if (state.levelRun.status !== "active") {
       state.levelRun.runNumber += 1;
+      state.gameStatistics.gamesPlayed += 1;
       state.levelRun.collectedCrystalIds = new Set();
       state.levelRun.startScore = state.score;
       state.levelRun.finalScore = 0;
@@ -2487,6 +2881,14 @@
 
     state.levelRun.collectedCrystalIds.add(crystal.id);
     state.collectedCrystalIds.add(crystal.id);
+    state.gameStatistics.totalCrystalFinds += 1;
+    state.gameStatistics.crystalCollectionRecords.push({
+      id: crystal.id,
+      date: localDateKey()
+    });
+    if (state.gameStatistics.crystalCollectionRecords.length > 20) {
+      state.gameStatistics.crystalCollectionRecords.shift();
+    }
     awardGameplayPoints(crystal.reward);
     advanceDailyMission("crystals", 1);
     unlockEligibleAchievements();
@@ -2763,6 +3165,36 @@
       : `${tool === "eraser" ? "Erase" : "Draw"} with a mouse, pen, or touch.`;
   }
 
+  playerNameInput.addEventListener("input", () => {
+    state.playerProfile.username = playerNameInput.value.slice(0, 24);
+    profileSaveStatus.textContent = "Saving profile…";
+    saveProgress();
+    renderPlayerDashboard();
+  });
+  playerNameInput.addEventListener("change", () => {
+    state.playerProfile.username = state.playerProfile.username.trim().slice(0, 24) || "Explorer";
+    playerNameInput.value = state.playerProfile.username;
+    saveProgress();
+    renderPlayerDashboard();
+  });
+  avatarPicker.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest("button[data-avatar]");
+    if (!button || !profileAvatars.some((avatar) => avatar.id === button.dataset.avatar)) return;
+    state.playerProfile.avatarId = button.dataset.avatar;
+    saveProgress();
+    renderPlayerDashboard();
+  });
+  profileResetButton.addEventListener("click", () => {
+    const confirmed = window.confirm(
+      "Reset the player name and avatar only? Scores, levels, crystals, missions, achievements, and statistics will be kept."
+    );
+    if (!confirmed) return;
+    state.playerProfile = defaultPlayerProfile();
+    saveProgress();
+    renderPlayerDashboard();
+  });
+
   puzzleModeButton.addEventListener("click", () => changeStudioMode("puzzle"));
   drawingModeButton.addEventListener("click", () => changeStudioMode("drawing"));
   puzzleList.addEventListener("click", (event) => {
@@ -2869,7 +3301,19 @@
   window.addEventListener("keydown", handleMovementKeyDown);
   window.addEventListener("keyup", handleMovementKeyUp);
   window.addEventListener("blur", stopPlayerMovement);
-  window.addEventListener("pagehide", stopPlayerMovement);
+  window.addEventListener("pagehide", () => {
+    flushPlayingTime(true);
+    stopPlayerMovement();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      flushPlayingTime(true);
+    } else if (!activePlayStartedAt) {
+      activePlayStartedAt = Date.now();
+      renderPlayerDashboard();
+    }
+  });
+  window.setInterval(() => flushPlayingTime(false), 30000);
   canvas.addEventListener("click", handleCanvasClick);
   canvas.addEventListener("pointermove", (event) => {
     canvas.style.cursor = updateCrystalSelection(event) ? "pointer" : "crosshair";
@@ -2883,6 +3327,7 @@
     state.resizeObserver = new ResizeObserver(resizeCanvas);
     state.resizeObserver.observe(canvas);
   }
+  renderAvatarPicker();
   renderAudioPreferences();
   renderGameState();
   if (unlockEligibleAchievements(false)) saveProgress();

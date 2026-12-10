@@ -1,6 +1,6 @@
 # Mini Civilization
 
-Phase 9 of the G1123 Geode Pantograph browser game.
+Phase 10 of the G1123 Geode Pantograph browser game.
 
 ## Run locally
 
@@ -34,6 +34,14 @@ score, and level progress is used to qualify on returning saves. Puzzle replays
 count toward the ten-clear Geode Master badge; one-time puzzle rewards remain
 unchanged. Achievement and mission progress share the existing browser save.
 
+## Player profile and statistics
+
+Set a display name and choose a geode-themed avatar. Profile reset only restores
+those two profile fields; it does not clear game progress or records. The
+dashboard summarizes levels, crystals, score, puzzles, drawings, missions,
+achievements, playtime, and level-by-level performance. It also keeps a daily
+score chart and recent crystal-find records in the existing save.
+
 ## Geode puzzle and pantograph studio
 
 Complete five guided geode drawing challenges or switch to free drawing. The
@@ -46,6 +54,6 @@ or crystal inventory.
 
 ## Project files
 
-- `index.html` contains the game interface, level selection, daily mission and achievement dashboard, geode studio, and canvases.
-- `styles.css` contains the responsive layout, level cards, drawing tools, badges, and visual styling.
-- `game.js` handles gameplay, level and puzzle progression, missions, achievements, drawing, saving, challenges, and audio.
+- `index.html` contains the game interface, player dashboard, level selection, missions, achievements, geode studio, and canvases.
+- `styles.css` contains the responsive layout, profile cards, charts, level cards, drawing tools, badges, and visual styling.
+- `game.js` handles gameplay, profile and statistics, level and puzzle progression, missions, achievements, drawing, saving, challenges, and audio.

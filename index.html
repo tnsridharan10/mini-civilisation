@@ -211,6 +211,117 @@
         </aside>
       </section>
 
+      <section class="player-dashboard" aria-labelledby="player-dashboard-heading">
+        <div class="dashboard-title">
+          <div>
+            <p class="eyebrow">YOUR JOURNEY</p>
+            <h2 id="player-dashboard-heading">Player Profile &amp; Statistics</h2>
+            <p class="dashboard-intro">Your records, milestones, and crystal discoveries in one place.</p>
+          </div>
+          <span class="profile-save-status" id="profile-save-status" aria-live="polite">Profile saved</span>
+        </div>
+
+        <div class="profile-dashboard-grid">
+          <section class="panel player-profile-card" aria-labelledby="profile-card-heading">
+            <h3 id="profile-card-heading">Explorer Profile</h3>
+            <div class="profile-identity">
+              <span class="profile-avatar" id="profile-avatar" role="img" aria-label="Explorer avatar">◆</span>
+              <div class="profile-name-field">
+                <label for="player-name-input">Player name</label>
+                <input id="player-name-input" type="text" maxlength="24" autocomplete="nickname" value="Explorer">
+              </div>
+            </div>
+            <fieldset class="avatar-fieldset">
+              <legend>Choose an avatar</legend>
+              <div class="avatar-picker" id="avatar-picker" role="group" aria-label="Profile avatar choices"></div>
+            </fieldset>
+            <dl class="profile-facts">
+              <div><dt>Current level</dt><dd id="profile-current-level">Level 1</dd></div>
+              <div><dt>Total score</dt><dd id="profile-total-score">0</dd></div>
+              <div><dt>Crystals found</dt><dd id="profile-crystal-count">0 / 25</dd></div>
+              <div><dt>Missions completed</dt><dd id="profile-mission-count">0</dd></div>
+              <div><dt>Achievements</dt><dd id="profile-achievement-count">0 / 7</dd></div>
+              <div><dt>Puzzles completed</dt><dd id="profile-puzzle-count">0</dd></div>
+            </dl>
+            <details class="profile-settings">
+              <summary>Profile settings</summary>
+              <p>Reset your display name and avatar only. Game progress and records are kept.</p>
+              <button class="button button-secondary" id="profile-reset-button" type="button">Reset profile</button>
+            </details>
+          </section>
+
+          <section class="panel player-statistics-card" aria-labelledby="statistics-heading">
+            <div class="panel-heading">
+              <h3 id="statistics-heading">Game Statistics</h3>
+              <span class="subtle-icon" aria-hidden="true">◈</span>
+            </div>
+            <div class="statistics-grid">
+              <div class="statistic-card"><span>Games played</span><strong id="stat-games-played">0</strong></div>
+              <div class="statistic-card"><span>Levels completed</span><strong id="stat-levels-completed">0 / 10</strong></div>
+              <div class="statistic-card"><span>Total crystals found</span><strong id="stat-total-crystals">0</strong></div>
+              <div class="statistic-card"><span>Total points earned</span><strong id="stat-total-points">0</strong></div>
+              <div class="statistic-card"><span>Puzzles completed</span><strong id="stat-puzzles-completed">0</strong></div>
+              <div class="statistic-card"><span>Drawings created</span><strong id="stat-drawings-created">0</strong></div>
+              <div class="statistic-card"><span>Missions completed</span><strong id="stat-missions-completed">0</strong></div>
+              <div class="statistic-card"><span>Achievements unlocked</span><strong id="stat-achievements-unlocked">0 / 7</strong></div>
+              <div class="statistic-card"><span>Highest score</span><strong id="stat-highest-score">0</strong></div>
+              <div class="statistic-card"><span>Best level completed</span><strong id="stat-best-level">None</strong></div>
+              <div class="statistic-card"><span>Playing time</span><strong id="stat-playing-time">0m</strong></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel statistics-charts-panel" aria-labelledby="statistics-charts-heading">
+          <div class="panel-heading">
+            <h3 id="statistics-charts-heading">Progress Charts</h3>
+            <span class="subtle-icon" aria-hidden="true">⌁</span>
+          </div>
+          <div class="statistics-chart-grid">
+            <section class="score-chart-card" aria-labelledby="score-chart-heading">
+              <div class="chart-heading">
+                <h4 id="score-chart-heading">Score progress</h4>
+                <strong id="score-chart-current">0 pts</strong>
+              </div>
+              <svg class="score-chart" id="score-chart" viewBox="0 0 320 90" role="img" aria-labelledby="score-chart-title">
+                <title id="score-chart-title">Saved score progress over time</title>
+                <line class="score-chart-axis" x1="18" y1="70" x2="302" y2="70"></line>
+                <polyline class="score-chart-line" id="score-chart-line" points="18,68 302,68"></polyline>
+              </svg>
+              <p class="chart-caption" id="score-chart-caption">Score history is saved as you play.</p>
+            </section>
+            <div class="progress-chart-list" aria-label="Collection and completion progress">
+              <div class="progress-chart-item">
+                <div class="chart-heading"><h4>Crystal collection</h4><span id="chart-crystals-label">0 / 25</span></div>
+                <div class="statistics-progress" id="chart-crystals-progress" role="progressbar" aria-label="Crystal collection progress" aria-valuemin="0" aria-valuemax="25" aria-valuenow="0"><span id="chart-crystals-fill"></span></div>
+              </div>
+              <div class="progress-chart-item">
+                <div class="chart-heading"><h4>Level completion</h4><span id="chart-levels-label">0 / 10</span></div>
+                <div class="statistics-progress" id="chart-levels-progress" role="progressbar" aria-label="Level completion progress" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><span id="chart-levels-fill"></span></div>
+              </div>
+              <div class="progress-chart-item">
+                <div class="chart-heading"><h4>Today's missions</h4><span id="chart-missions-label">0 / 5</span></div>
+                <div class="statistics-progress" id="chart-missions-progress" role="progressbar" aria-label="Today's mission completion progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><span id="chart-missions-fill"></span></div>
+              </div>
+              <div class="progress-chart-item">
+                <div class="chart-heading"><h4>Achievements</h4><span id="chart-achievements-label">0 / 7</span></div>
+                <div class="statistics-progress" id="chart-achievements-progress" role="progressbar" aria-label="Achievement progress" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0"><span id="chart-achievements-fill"></span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="performance-records">
+          <section class="panel record-panel" aria-labelledby="level-records-heading">
+            <div class="panel-heading"><h3 id="level-records-heading">Level Performance</h3></div>
+            <ol class="level-performance-list" id="level-performance-list" aria-label="Performance by level"></ol>
+          </section>
+          <section class="panel record-panel" aria-labelledby="crystal-records-heading">
+            <div class="panel-heading"><h3 id="crystal-records-heading">Recent Crystal Finds</h3></div>
+            <ol class="crystal-record-list" id="crystal-record-list" aria-label="Recent crystal collection records"></ol>
+          </section>
+        </div>
+      </section>
+
       <section class="progress-dashboard" aria-label="Daily missions and achievements">
         <section class="panel progress-panel missions-panel" aria-labelledby="missions-heading">
           <div class="panel-heading">
@@ -342,7 +453,7 @@
       </section>
 
       <footer class="footer">
-        <span>MINI CIVILIZATION <span class="footer-separator">•</span> PHASE 9 GEODE PANTOGRAPH</span>
+        <span>MINI CIVILIZATION <span class="footer-separator">•</span> PHASE 10 PLAYER DASHBOARD</span>
         <span>GROW AT YOUR OWN PACE <span aria-hidden="true">✦</span></span>
       </footer>
     </main>
