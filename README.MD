@@ -1,6 +1,6 @@
 # Mini Civilization
 
-Phase 13 of the G1123 Geode Pantograph browser game.
+Phase 14 of the G1123 Geode Pantograph browser game.
 
 ## Run locally
 
@@ -29,8 +29,17 @@ civilization score, resources, player position, level runs, level unlocks,
 completed levels, and high scores are saved in browser storage.
 
 Replaying a level starts a fresh level run without clearing the overall score
-or inventory. The timed crystal challenges and sound settings from earlier
-phases remain available.
+or inventory. Timed crystal challenges and sound settings remain available.
+
+## Audio
+
+Procedural magical background music and ambient tones change with each
+environment, including Crystal Cave, Underground Mine, Ice Crystal World,
+Magical Forest, and Diamond Kingdom. Crystal types, power-ups, movement,
+bonuses, level unlocks, victories, and timed challenge endings have sound
+effects. Music and effects can be switched independently, adjusted separately,
+and are saved in browser storage. Audio starts after a player interaction to
+respect desktop and mobile browser playback restrictions.
 
 ## Power-ups
 
@@ -74,6 +83,6 @@ or crystal inventory.
 
 ## Project files
 
-- `index.html` contains the game interface, power-up inventory, player dashboard, level selection, missions, achievements, geode studio, and canvases.
+- `index.html` contains the game interface, audio settings, power-up inventory, player dashboard, level selection, missions, achievements, geode studio, and canvases.
 - `styles.css` contains the responsive layout, profile cards, power-up controls, charts, level cards, drawing tools, badges, and visual styling.
-- `game.js` handles gameplay, power-ups, profile and statistics, level and puzzle progression, missions, achievements, drawing, saving, challenges, and audio.
+- `game.js` handles gameplay, power-ups, profile and statistics, level and puzzle progression, missions, achievements, drawing, saving, challenges, and procedural audio.

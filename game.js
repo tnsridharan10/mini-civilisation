@@ -158,8 +158,10 @@
   const effectsToggle = document.querySelector("#effects-toggle");
   const musicToggleState = document.querySelector("#music-toggle-state");
   const effectsToggleState = document.querySelector("#effects-toggle-state");
-  const audioVolume = document.querySelector("#audio-volume");
-  const audioVolumeValue = document.querySelector("#audio-volume-value");
+  const musicVolume = document.querySelector("#music-volume");
+  const musicVolumeValue = document.querySelector("#music-volume-value");
+  const effectsVolume = document.querySelector("#effects-volume");
+  const effectsVolumeValue = document.querySelector("#effects-volume-value");
   const audioStatus = document.querySelector("#audio-status");
   const resourceValues = {
     food: document.querySelector("#food-value"),
@@ -729,6 +731,10 @@
   let effectsGain = null;
   let musicIntervalId = 0;
   let musicNoteIndex = 0;
+  let currentMusicEnvironmentId = "";
+  let ambienceOscillator = null;
+  let ambienceEnvelope = null;
+  let effectQueueUntil = 0;
   let lastFootstepAt = 0;
   let levelChallengeTimerId = 0;
   let audioUnavailable = false;
@@ -754,29 +760,35 @@
       serialized = window.localStorage.getItem(audioSaveKey);
     } catch (error) {
       console.warn("Could not read saved audio preferences.", error);
-      return { musicEnabled: true, effectsEnabled: true, volume: 0.45 };
+      return { musicEnabled: true, effectsEnabled: true, musicVolume: 0.45, effectsVolume: 0.45 };
     }
 
-    if (!serialized) return { musicEnabled: true, effectsEnabled: true, volume: 0.45 };
+    if (!serialized) return { musicEnabled: true, effectsEnabled: true, musicVolume: 0.45, effectsVolume: 0.45 };
 
     let saved;
     try {
       saved = JSON.parse(serialized);
     } catch (error) {
       console.warn("Ignoring malformed audio preferences.", error);
-      return { musicEnabled: true, effectsEnabled: true, volume: 0.45 };
+      return { musicEnabled: true, effectsEnabled: true, musicVolume: 0.45, effectsVolume: 0.45 };
     }
     if (!saved || typeof saved !== "object") {
       console.warn("Ignoring invalid audio preferences.");
-      return { musicEnabled: true, effectsEnabled: true, volume: 0.45 };
+      return { musicEnabled: true, effectsEnabled: true, musicVolume: 0.45, effectsVolume: 0.45 };
     }
 
+    const legacyVolume = Number.isFinite(saved.volume) && saved.volume >= 0 && saved.volume <= 1
+      ? saved.volume
+      : 0.45;
     return {
       musicEnabled: typeof saved.musicEnabled === "boolean" ? saved.musicEnabled : true,
       effectsEnabled: typeof saved.effectsEnabled === "boolean" ? saved.effectsEnabled : true,
-      volume: Number.isFinite(saved.volume) && saved.volume >= 0 && saved.volume <= 1
-        ? saved.volume
-        : 0.45
+      musicVolume: Number.isFinite(saved.musicVolume) && saved.musicVolume >= 0 && saved.musicVolume <= 1
+        ? saved.musicVolume
+        : legacyVolume,
+      effectsVolume: Number.isFinite(saved.effectsVolume) && saved.effectsVolume >= 0 && saved.effectsVolume <= 1
+        ? saved.effectsVolume
+        : legacyVolume
     };
   }
 
@@ -1903,7 +1915,7 @@
       powerUpMessage.textContent = `${definition.name} activated for ${definition.durationSeconds} seconds.`;
     }
 
-    playSound("reward");
+    playSound("power-up-activate", definition);
     renderPowerUps(now);
     saveProgress();
   }
@@ -2340,6 +2352,69 @@
     drawStudioCanvas();
   }
 
+  const environmentAudioThemes = {
+    valley: {
+      label: "Geode Valley",
+      notes: [261.63, 329.63, 392, 329.63, 293.66, 349.23, 440, 349.23],
+      interval: 1800,
+      waveform: "sine",
+      harmonyRatio: 1.5,
+      ambienceFrequency: 130.81,
+      ambienceWaveform: "sine",
+      ambienceVolume: 0.045
+    },
+    crystalCave: {
+      label: "Crystal Cave",
+      notes: [220, 261.63, 329.63, 392, 329.63, 261.63],
+      interval: 2100,
+      waveform: "triangle",
+      harmonyRatio: 2,
+      ambienceFrequency: 82.41,
+      ambienceWaveform: "sine",
+      ambienceVolume: 0.06
+    },
+    undergroundMine: {
+      label: "Underground Mine",
+      notes: [146.83, 174.61, 220, 196, 164.81, 146.83],
+      interval: 2300,
+      waveform: "triangle",
+      harmonyRatio: 1.25,
+      ambienceFrequency: 55,
+      ambienceWaveform: "triangle",
+      ambienceVolume: 0.075
+    },
+    iceWorld: {
+      label: "Ice Crystal World",
+      notes: [392, 440, 523.25, 587.33, 523.25, 440],
+      interval: 1750,
+      waveform: "sine",
+      harmonyRatio: 2,
+      ambienceFrequency: 196,
+      ambienceWaveform: "sine",
+      ambienceVolume: 0.035
+    },
+    magicalForest: {
+      label: "Magical Forest",
+      notes: [293.66, 349.23, 392, 440, 392, 349.23],
+      interval: 1650,
+      waveform: "triangle",
+      harmonyRatio: 1.5,
+      ambienceFrequency: 110,
+      ambienceWaveform: "sine",
+      ambienceVolume: 0.045
+    },
+    diamondKingdom: {
+      label: "Diamond Kingdom",
+      notes: [261.63, 329.63, 392, 523.25, 440, 392],
+      interval: 1950,
+      waveform: "sine",
+      harmonyRatio: 1.25,
+      ambienceFrequency: 130.81,
+      ambienceWaveform: "triangle",
+      ambienceVolume: 0.05
+    }
+  };
+
   function renderAudioPreferences() {
     musicToggle.setAttribute("aria-pressed", String(audioSettings.musicEnabled));
     musicToggle.setAttribute("aria-label", `${audioSettings.musicEnabled ? "Pause" : "Resume"} background music`);
@@ -2349,15 +2424,17 @@
     effectsToggle.setAttribute("aria-label", `${audioSettings.effectsEnabled ? "Turn off" : "Turn on"} sound effects`);
     effectsToggleState.textContent = audioSettings.effectsEnabled ? "ON" : "OFF";
     effectsToggle.classList.toggle("audio-enabled", audioSettings.effectsEnabled);
-    audioVolume.value = String(Math.round(audioSettings.volume * 100));
-    audioVolumeValue.textContent = `${audioVolume.value}%`;
+    musicVolume.value = String(Math.round(audioSettings.musicVolume * 100));
+    musicVolumeValue.textContent = `${musicVolume.value}%`;
+    effectsVolume.value = String(Math.round(audioSettings.effectsVolume * 100));
+    effectsVolumeValue.textContent = `${effectsVolume.value}%`;
 
     const audioSupported = typeof window.AudioContext === "function" ||
       typeof window.webkitAudioContext === "function";
     audioStatus.textContent = !audioSupported || audioUnavailable
       ? "Audio is unavailable in this browser."
       : musicIntervalId
-        ? "Ambient music is playing."
+        ? `${environmentAudioThemes[currentMusicEnvironmentId].label} music and ambience are playing.`
         : audioSettings.musicEnabled
           ? state.started
             ? "Music resumes after your next interaction."
@@ -2368,9 +2445,17 @@
   function applyAudioLevels() {
     if (!audioContext) return;
     const now = audioContext.currentTime;
-    masterGain.gain.setTargetAtTime(audioSettings.volume, now, 0.04);
-    musicGain.gain.setTargetAtTime(audioSettings.musicEnabled && musicIntervalId ? 0.16 : 0, now, 0.08);
-    effectsGain.gain.setTargetAtTime(audioSettings.effectsEnabled ? 0.72 : 0, now, 0.04);
+    masterGain.gain.setTargetAtTime(1, now, 0.04);
+    musicGain.gain.setTargetAtTime(
+      audioSettings.musicEnabled && musicIntervalId ? audioSettings.musicVolume * 0.16 : 0,
+      now,
+      0.08
+    );
+    effectsGain.gain.setTargetAtTime(
+      audioSettings.effectsEnabled ? audioSettings.effectsVolume * 0.72 : 0,
+      now,
+      0.04
+    );
   }
 
   function ensureAudioContext() {
@@ -2438,68 +2523,172 @@
   function playSound(sound, crystalType) {
     if (!audioSettings.effectsEnabled || !ensureAudioContext()) return;
 
+    const soundDurations = {
+      click: 0.1,
+      step: 0.1,
+      crystal: 0.58,
+      "power-up-collect": 0.5,
+      "power-up-activate": 0.68,
+      reward: 0.85,
+      bonus: 0.62,
+      challenge: 0.95,
+      level: 1.25,
+      "level-unlock": 0.86,
+      victory: 1.6,
+      warning: 0.42,
+      "game-over": 0.88
+    };
+    const duration = soundDurations[sound];
+    if (!duration) return;
+    const now = audioContext.currentTime;
+    const delay = Math.max(0, effectQueueUntil - now);
+    if ((sound === "click" || sound === "step") && delay > 0.08) return;
+    const startTone = (frequency, offset, noteDuration, waveform, volume, endFrequency) => {
+      playTone(frequency, delay + offset, noteDuration, waveform, volume, endFrequency);
+    };
+    effectQueueUntil = now + delay + duration + 0.06;
+
     if (sound === "click") {
-      playTone(680, 0, 0.075, "sine", 0.12);
+      startTone(680, 0, 0.075, "sine", 0.12);
     } else if (sound === "step") {
-      playTone(105, 0, 0.07, "triangle", 0.09, 72);
+      startTone(105, 0, 0.07, "triangle", 0.09, 72);
     } else if (sound === "crystal") {
-      const isLegendary = crystalType && crystalType.rarity === "Legendary";
-      const isRare = crystalType && crystalType.rarity === "Rare";
-      const base = isLegendary ? 740 : isRare ? 620 : 520;
-      playTone(base, 0, 0.32, "sine", 0.2);
-      playTone(base * 1.25, 0.06, 0.38, "triangle", 0.13);
-      if (isRare || isLegendary) playTone(base * 1.5, 0.16, 0.48, "sine", 0.12);
+      const crystalId = crystalType && crystalType.id
+        ? crystalType.id.replace(/^legacy-/, "")
+        : "";
+      const crystalCategory = ["ruby", "sapphire", "emerald", "amethyst"].includes(crystalId)
+        ? crystalId
+        : crystalId.includes("diamond")
+          ? "diamond"
+          : "";
+      const crystalNotes = {
+        ruby: [[523.25, 0, 0.2, "triangle", 0.17, 659.25], [783.99, 0.16, 0.3, "sine", 0.14, 987.77]],
+        sapphire: [[659.25, 0, 0.25, "sine", 0.16, 987.77], [1318.51, 0.18, 0.3, "sine", 0.11, 1174.66]],
+        emerald: [[392, 0, 0.28, "triangle", 0.16, 523.25], [659.25, 0.18, 0.3, "sine", 0.11, 587.33]],
+        amethyst: [[440, 0, 0.25, "sine", 0.16, 523.25], [659.25, 0.16, 0.32, "triangle", 0.12, 880]],
+        diamond: [[783.99, 0, 0.2, "sine", 0.17, 1046.5], [1174.66, 0.13, 0.24, "triangle", 0.13, 1567.98], [1567.98, 0.3, 0.25, "sine", 0.1]]
+      };
+      const notes = crystalNotes[crystalCategory] || [[520, 0, 0.28, "sine", 0.18, 780], [780, 0.14, 0.36, "triangle", 0.12, 1046]];
+      notes.forEach(([frequency, offset, noteDuration, waveform, volume, endFrequency]) => {
+        startTone(frequency, offset, noteDuration, waveform, volume, endFrequency);
+      });
+    } else if (sound === "power-up-collect") {
+      startTone(587.33, 0, 0.18, "sine", 0.14, 783.99);
+      startTone(987.77, 0.15, 0.3, "triangle", 0.13, 1318.51);
+    } else if (sound === "power-up-activate") {
+      const activationNotes = {
+        "speed-boost": [[659.25, 0, 0.14, "triangle", 0.16, 987.77], [987.77, 0.15, 0.28, "sine", 0.13, 1318.51]],
+        "crystal-magnet": [[523.25, 0, 0.26, "sine", 0.14, 392], [659.25, 0.18, 0.3, "triangle", 0.12, 987.77]],
+        shield: [[392, 0, 0.34, "triangle", 0.16, 523.25], [783.99, 0.18, 0.34, "sine", 0.12, 659.25]],
+        "time-bonus": [[587.33, 0, 0.13, "sine", 0.13], [783.99, 0.16, 0.13, "sine", 0.13], [1046.5, 0.32, 0.28, "triangle", 0.15]],
+        "double-score": [[523.25, 0, 0.2, "triangle", 0.16, 783.99], [1046.5, 0.18, 0.3, "sine", 0.15, 1567.98]]
+      };
+      const notes = activationNotes[crystalType && crystalType.id] || activationNotes.shield;
+      notes.forEach(([frequency, offset, noteDuration, waveform, volume, endFrequency]) => {
+        startTone(frequency, offset, noteDuration, waveform, volume, endFrequency);
+      });
     } else if (sound === "reward") {
-      playTone(784, 0, 0.24, "triangle", 0.18);
-      playTone(1046.5, 0.12, 0.42, "sine", 0.17);
-      playTone(1318.5, 0.25, 0.48, "sine", 0.11);
+      startTone(784, 0, 0.24, "triangle", 0.18);
+      startTone(1046.5, 0.12, 0.42, "sine", 0.17);
+      startTone(1318.5, 0.25, 0.48, "sine", 0.11);
+    } else if (sound === "bonus") {
+      startTone(659.25, 0, 0.2, "triangle", 0.15, 987.77);
+      startTone(1174.66, 0.18, 0.36, "sine", 0.13, 1567.98);
     } else if (sound === "challenge") {
-      playTone(523.25, 0, 0.42, "sine", 0.18);
-      playTone(659.25, 0.12, 0.48, "sine", 0.16);
-      playTone(783.99, 0.25, 0.65, "triangle", 0.16);
+      startTone(523.25, 0, 0.42, "sine", 0.18);
+      startTone(659.25, 0.12, 0.48, "sine", 0.16);
+      startTone(783.99, 0.25, 0.65, "triangle", 0.16);
     } else if (sound === "level") {
-      playTone(392, 0, 0.35, "triangle", 0.16);
-      playTone(523.25, 0.14, 0.42, "sine", 0.17);
-      playTone(659.25, 0.28, 0.5, "sine", 0.17);
-      playTone(783.99, 0.42, 0.72, "triangle", 0.14);
+      startTone(392, 0, 0.35, "triangle", 0.16);
+      startTone(523.25, 0.14, 0.42, "sine", 0.17);
+      startTone(659.25, 0.28, 0.5, "sine", 0.17);
+      startTone(783.99, 0.42, 0.72, "triangle", 0.14);
+    } else if (sound === "level-unlock") {
+      startTone(523.25, 0, 0.18, "sine", 0.15, 783.99);
+      startTone(783.99, 0.16, 0.23, "triangle", 0.14, 1046.5);
+      startTone(1046.5, 0.34, 0.35, "sine", 0.12, 1567.98);
+    } else if (sound === "victory") {
+      startTone(392, 0, 0.34, "triangle", 0.15, 523.25);
+      startTone(523.25, 0.16, 0.36, "sine", 0.15, 659.25);
+      startTone(659.25, 0.34, 0.4, "sine", 0.15, 783.99);
+      startTone(783.99, 0.52, 0.85, "triangle", 0.14, 1046.5);
     } else if (sound === "warning") {
-      playTone(880, 0, 0.12, "sine", 0.14);
-      playTone(880, 0.22, 0.12, "sine", 0.14);
+      startTone(880, 0, 0.12, "sine", 0.14);
+      startTone(880, 0.22, 0.12, "sine", 0.14);
     } else if (sound === "game-over") {
-      playTone(440, 0, 0.35, "triangle", 0.17, 330);
-      playTone(330, 0.2, 0.55, "sine", 0.15, 220);
+      startTone(440, 0, 0.35, "triangle", 0.17, 330);
+      startTone(330, 0.2, 0.55, "sine", 0.15, 220);
     }
   }
 
-  function playAmbientNote(frequency) {
+  function setEnvironmentAmbience(theme) {
+    if (!audioContext || !musicGain) return;
+    const now = audioContext.currentTime;
+    if (ambienceOscillator && ambienceEnvelope) {
+      ambienceEnvelope.gain.cancelScheduledValues(now);
+      ambienceEnvelope.gain.setTargetAtTime(0, now, 0.28);
+      ambienceOscillator.stop(now + 1.5);
+    }
+
+    ambienceOscillator = audioContext.createOscillator();
+    ambienceEnvelope = audioContext.createGain();
+    ambienceOscillator.type = theme.ambienceWaveform;
+    ambienceOscillator.frequency.setValueAtTime(theme.ambienceFrequency, now);
+    ambienceEnvelope.gain.setValueAtTime(0.0001, now);
+    ambienceEnvelope.gain.setTargetAtTime(theme.ambienceVolume, now, 0.8);
+    ambienceOscillator.connect(ambienceEnvelope);
+    ambienceEnvelope.connect(musicGain);
+    ambienceOscillator.start(now);
+  }
+
+  function stopEnvironmentAmbience() {
+    if (!audioContext || !ambienceOscillator || !ambienceEnvelope) return;
+    const now = audioContext.currentTime;
+    ambienceEnvelope.gain.cancelScheduledValues(now);
+    ambienceEnvelope.gain.setTargetAtTime(0, now, 0.24);
+    ambienceOscillator.stop(now + 1.2);
+    ambienceOscillator = null;
+    ambienceEnvelope = null;
+  }
+
+  function playAmbientNote(frequency, theme) {
     if (!audioContext || !musicGain) return;
     const startAt = audioContext.currentTime;
-    [frequency, frequency * 1.5].forEach((note, index) => {
+    const duration = Math.min(1.7, (theme.interval / 1000) * 0.86);
+    [frequency, frequency * theme.harmonyRatio].forEach((note, index) => {
       const oscillator = audioContext.createOscillator();
       const envelope = audioContext.createGain();
-      oscillator.type = index === 0 ? "sine" : "triangle";
+      oscillator.type = index === 0 ? theme.waveform : "sine";
       oscillator.frequency.setValueAtTime(note, startAt);
       envelope.gain.setValueAtTime(0.0001, startAt);
-      envelope.gain.exponentialRampToValueAtTime(index === 0 ? 0.28 : 0.07, startAt + 0.2);
-      envelope.gain.exponentialRampToValueAtTime(0.0001, startAt + 1.65);
+      envelope.gain.exponentialRampToValueAtTime(index === 0 ? 0.24 : 0.065, startAt + 0.2);
+      envelope.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
       oscillator.connect(envelope);
       envelope.connect(musicGain);
       oscillator.start(startAt);
-      oscillator.stop(startAt + 1.7);
+      oscillator.stop(startAt + duration + 0.02);
     });
   }
 
   function playNextMusicNote() {
-    const notes = [261.63, 329.63, 392, 329.63, 293.66, 349.23, 440, 349.23];
-    playAmbientNote(notes[musicNoteIndex % notes.length]);
+    const theme = environmentAudioThemes[currentMusicEnvironmentId] || environmentAudioThemes.valley;
+    playAmbientNote(theme.notes[musicNoteIndex % theme.notes.length], theme);
     musicNoteIndex += 1;
   }
 
   function startMusic() {
-    if (!audioSettings.musicEnabled || !ensureAudioContext() || musicIntervalId) return;
-    musicGain.gain.setTargetAtTime(audioSettings.volume > 0 ? 0.16 : 0, audioContext.currentTime, 0.08);
+    if (!audioSettings.musicEnabled || !ensureAudioContext()) return;
+    const environmentId = getCurrentLevel().environmentId;
+    const theme = environmentAudioThemes[environmentId] || environmentAudioThemes.valley;
+    if (musicIntervalId && currentMusicEnvironmentId === environmentId) return;
+    if (musicIntervalId) window.clearInterval(musicIntervalId);
+
+    currentMusicEnvironmentId = environmentId;
+    musicNoteIndex = 0;
+    setEnvironmentAmbience(theme);
+    musicGain.gain.setTargetAtTime(audioSettings.musicVolume * 0.16, audioContext.currentTime, 0.35);
     playNextMusicNote();
-    musicIntervalId = window.setInterval(playNextMusicNote, 1800);
+    musicIntervalId = window.setInterval(playNextMusicNote, theme.interval);
     renderAudioPreferences();
   }
 
@@ -2508,6 +2697,8 @@
       window.clearInterval(musicIntervalId);
       musicIntervalId = 0;
     }
+    currentMusicEnvironmentId = "";
+    stopEnvironmentAmbience();
     applyAudioLevels();
     renderAudioPreferences();
   }
@@ -2646,7 +2837,7 @@
     if (!challenge || state.challenge.status !== "active") return;
 
     playSound("challenge");
-    playSound("reward");
+    playSound("bonus");
     if (challenge.number === challenges.length) playSound("level");
     clearChallengeTimer();
     state.challenge.remainingSeconds = Math.max(
@@ -2733,7 +2924,6 @@
 
   function continueChallenge() {
     if (state.challenge.status !== "success") return;
-    playSound("level");
     state.challenge.currentIndex += 1;
     state.challenge.status = "ready";
     state.challenge.deadline = 0;
@@ -3751,7 +3941,7 @@
         levelChallenge.bonusClaimed = true;
         levelChallenge.deadline = 0;
         challengeBonusPoints = awardGameplayPoints(level.advancedChallenge.reward);
-        playSound("reward");
+        playSound("bonus");
       } else {
         levelChallenge.status = "expired";
         levelChallenge.deadline = 0;
@@ -3775,7 +3965,8 @@
     if (unlockedNext) state.levelProgress.unlockedLevel = level.number + 1;
     unlockEligibleAchievements();
 
-    playSound("level");
+    playSound("victory");
+    if (unlockedNext) playSound("level-unlock");
     levelNotification.hidden = false;
     const bonusMessage = challengeBonusPoints
       ? ` Timed challenge cleared: +${challengeBonusPoints} bonus points.`
@@ -3902,7 +4093,7 @@
       startedAt: performance.now()
     });
     const reward = awardGameplayPoints(20);
-    playSound("reward");
+    playSound("power-up-collect", definition);
     const message = `${definition.name} collected! +${reward} points. Activate it from your Power-ups inventory.`;
     settlementStatus.textContent = message;
     worldStatus.textContent = message;
@@ -3969,7 +4160,7 @@
     advanceDailyMission("crystals", 1);
     unlockEligibleAchievements();
     playSound("crystal", type);
-    if (type.points >= 20) playSound("reward");
+    if (type.points >= 20) playSound("bonus");
     state.collectionEffects.push({
       x: position.x,
       y: position.y,
@@ -4394,8 +4585,14 @@
     applyAudioLevels();
     renderAudioPreferences();
   });
-  audioVolume.addEventListener("input", () => {
-    audioSettings.volume = Number(audioVolume.value) / 100;
+  musicVolume.addEventListener("input", () => {
+    audioSettings.musicVolume = Number(musicVolume.value) / 100;
+    applyAudioLevels();
+    renderAudioPreferences();
+    saveAudioPreferences();
+  });
+  effectsVolume.addEventListener("input", () => {
+    audioSettings.effectsVolume = Number(effectsVolume.value) / 100;
     applyAudioLevels();
     renderAudioPreferences();
     saveAudioPreferences();

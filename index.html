@@ -202,15 +202,20 @@
               </button>
               <button class="audio-toggle" id="effects-toggle" type="button" aria-pressed="true">
                 <span class="audio-toggle-icon" aria-hidden="true">♪</span>
-                <span>Effects</span>
+                <span>Sound</span>
                 <strong id="effects-toggle-state">ON</strong>
               </button>
             </div>
-            <label class="audio-volume-label" for="audio-volume">
-              <span>Volume</span>
-              <output id="audio-volume-value" for="audio-volume">45%</output>
+            <label class="audio-volume-label" for="music-volume">
+              <span>Music volume</span>
+              <output id="music-volume-value" for="music-volume">45%</output>
             </label>
-            <input id="audio-volume" class="audio-volume" type="range" min="0" max="100" value="45" aria-label="Game audio volume">
+            <input id="music-volume" class="audio-volume" type="range" min="0" max="100" value="45" aria-label="Background music volume">
+            <label class="audio-volume-label effects-volume-label" for="effects-volume">
+              <span>Sound volume</span>
+              <output id="effects-volume-value" for="effects-volume">45%</output>
+            </label>
+            <input id="effects-volume" class="audio-volume" type="range" min="0" max="100" value="45" aria-label="Sound effects volume">
             <p class="audio-status" id="audio-status" aria-live="polite">Music starts when the game begins.</p>
           </section>
 
